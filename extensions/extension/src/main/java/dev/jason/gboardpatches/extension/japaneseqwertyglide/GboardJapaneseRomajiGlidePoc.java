@@ -18,8 +18,9 @@ import java.util.WeakHashMap;
  *
  * <p>Verifies two points on a device: (1) the Latin gesture handler emits stroke events with touch
  * data on the kana layout, and (2) a romaji string sent as PLAIN_TEXT reaches Mozc as a kana
- * composition. The decoder here is a naive nearest-key path; it is a placeholder for the bundled
- * sumire-glide decoder. Obfuscated proto shapes are unknown, so geometry is read heuristically
+ * composition. The romaji is converted to hiragana before sending, since Mozc composes
+ * PLAIN_TEXT literally (romaji arrived as full-width letters). The decoder here is a naive
+ * nearest-key path; it is a placeholder for the bundled sumire-glide decoder. Obfuscated proto shapes are unknown, so geometry is read heuristically
  * and the raw structures are dumped to logcat (tag {@value #TAG}).</p>
  */
 final class GboardJapaneseRomajiGlidePoc {
@@ -33,7 +34,9 @@ final class GboardJapaneseRomajiGlidePoc {
 
     private static final Map<Object, Object> LAYOUTS = new WeakHashMap<Object, Object>();
     private static final Map<Object, Boolean> DUMPED_LAYOUTS = new WeakHashMap<Object, Boolean>();
+    private static final int MAX_KEY_DUMPS = 5;
     private static int touchDumps;
+    private static int keyDumps;
     private static int failureLogs;
 
     interface Sender {
@@ -84,6 +87,9 @@ final class GboardJapaneseRomajiGlidePoc {
                 return false;
             }
             gesture = code == GESTURE_IN_PROGRESS || code == GESTURE_FINAL;
+            if (!gesture) {
+                dumpKeyAction(action);
+            }
             if (code != GESTURE_FINAL) {
                 return gesture;
             }
@@ -94,9 +100,11 @@ final class GboardJapaneseRomajiGlidePoc {
             }
             dumpTouch(touch);
             String romaji = decode(layout, touch);
-            Log.i(TAG, "poc: decoded romaji=" + (romaji == null ? "<none>" : romaji));
-            if (romaji != null && !romaji.isEmpty()) {
-                sender.send(context, romaji);
+            String hiragana = romaji == null ? null : GboardRomajiKana.toHiragana(romaji);
+            Log.i(TAG, "poc: decoded romaji=" + (romaji == null ? "<none>" : romaji)
+                    + ", hiragana=" + (hiragana == null ? "<none>" : hiragana));
+            if (hiragana != null && !hiragana.isEmpty()) {
+                sender.send(context, hiragana);
             }
             return true;
         } catch (Throwable failure) {
@@ -366,6 +374,20 @@ final class GboardJapaneseRomajiGlidePoc {
         }
     }
 
+    /** Dumps tap actions of letter keys, to rebuild real key events if PLAIN_TEXT is not composed. */
+    private static void dumpKeyAction(Object action) {
+        try {
+            int code = ((Number) field(action, "c")).intValue();
+            if (letter(code) == 0 || keyDumps >= MAX_KEY_DUMPS) {
+                return;
+            }
+            keyDumps++;
+            logChunks("poc: key action " + describe(action, 0, new IdentityHashMap<Object, Boolean>()));
+        } catch (Throwable failure) {
+            logFailure("poc: key action dump failed", failure);
+        }
+    }
+
     private static void dumpTouch(Object touch) {
         if (touch == null || touchDumps >= MAX_DUMPS) {
             return;
@@ -471,6 +493,7 @@ final class GboardJapaneseRomajiGlidePoc {
             DUMPED_LAYOUTS.clear();
         }
         touchDumps = 0;
+        keyDumps = 0;
         failureLogs = 0;
     }
 }

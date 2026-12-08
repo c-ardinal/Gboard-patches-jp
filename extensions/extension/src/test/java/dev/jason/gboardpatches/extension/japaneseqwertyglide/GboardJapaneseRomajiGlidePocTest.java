@@ -79,7 +79,7 @@ public final class GboardJapaneseRomajiGlidePocTest {
                 new FakeEvent(-10028, null), sender));
         Assert.assertTrue(GboardJapaneseRomajiGlidePoc.handle(null, manager,
                 new FakeEvent(-10029, stroke('s', 'u')), sender));
-        Assert.assertEquals(Arrays.asList("su"), sent);
+        Assert.assertEquals(Arrays.asList("す"), sent);
         Assert.assertFalse(GboardJapaneseRomajiGlidePoc.handle(null, manager,
                 new FakeEvent('a', null), sender));
     }
