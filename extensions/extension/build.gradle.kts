@@ -1,7 +1,9 @@
+import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.Properties
+import java.util.zip.GZIPOutputStream
 import java.util.zip.ZipFile
 import javax.xml.parsers.DocumentBuilderFactory
 import groovy.json.JsonSlurper
@@ -306,7 +308,7 @@ val generateSumireGlidePayload = tasks.register("generateSumireGlidePayload") {
         directory.file("dev/jason/gboardpatches/extension/japaneseqwertyglide/GboardSumireGlidePayload.java")
     }
 
-    inputs.files(libraryFile.asFile.takeIf { it.exists() } ?: emptyList<File>())
+    inputs.files(libraryFile)
     inputs.property("libraryPresent", libraryFile.asFile.exists())
     inputs.file(modelFile)
     inputs.file(languageModelFile)
@@ -318,8 +320,8 @@ val generateSumireGlidePayload = tasks.register("generateSumireGlidePayload") {
             .joinToString("") { value -> "%02x".format(value) }
 
         fun gzip(bytes: ByteArray): ByteArray {
-            val buffer = java.io.ByteArrayOutputStream()
-            java.util.zip.GZIPOutputStream(buffer).use { it.write(bytes) }
+            val buffer = ByteArrayOutputStream()
+            GZIPOutputStream(buffer).use { it.write(bytes) }
             return buffer.toByteArray()
         }
 
