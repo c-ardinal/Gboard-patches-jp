@@ -1,5 +1,8 @@
 package dev.jason.gboardpatches.extension.japaneseqwertyglide;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.util.Log;
 
 import java.lang.reflect.Array;
@@ -35,6 +38,9 @@ final class GboardJapaneseRomajiGlidePoc {
     private static final Map<Object, Object> LAYOUTS = new WeakHashMap<Object, Object>();
     private static final Map<Object, Boolean> DUMPED_LAYOUTS = new WeakHashMap<Object, Boolean>();
     private static final int MAX_KEY_DUMPS = 5;
+    private static final int MAX_REPORT = 30000;
+    private static final StringBuilder REPORT = new StringBuilder();
+    private static boolean reportCopied;
     private static int touchDumps;
     private static int keyDumps;
     private static int failureLogs;
@@ -101,11 +107,12 @@ final class GboardJapaneseRomajiGlidePoc {
             dumpTouch(touch);
             String romaji = decode(layout, touch);
             String hiragana = romaji == null ? null : GboardRomajiKana.toHiragana(romaji);
-            Log.i(TAG, "poc: decoded romaji=" + (romaji == null ? "<none>" : romaji)
+            logChunks("poc: decoded romaji=" + (romaji == null ? "<none>" : romaji)
                     + ", hiragana=" + (hiragana == null ? "<none>" : hiragana));
             if (hiragana != null && !hiragana.isEmpty()) {
                 sender.send(context, hiragana);
             }
+            copyReportOnce(manager);
             return true;
         } catch (Throwable failure) {
             logFailure("poc: stroke dropped", failure);
@@ -132,10 +139,10 @@ final class GboardJapaneseRomajiGlidePoc {
         double originError = meanDistance(points, origin);
         double centeredError = centered.isEmpty() ? Double.MAX_VALUE : meanDistance(points, centered);
         List<KeyCenter> keys = centeredError < originError ? centered : origin;
-        Log.i(TAG, "poc: points=" + points.size() + " range=" + range(points)
+        logChunks("poc: points=" + points.size() + " range=" + range(points)
                 + ", keys=" + keys.size() + " keyRange=" + keyRange(keys)
                 + ", meanDist(origin)=" + originError + " meanDist(centered)=" + centeredError);
-        Log.i(TAG, "poc: nearest-key path=" + path(points, keys));
+        logChunks("poc: nearest-key path=" + path(points, keys));
         return corners(points, keys);
     }
 
@@ -460,7 +467,40 @@ final class GboardJapaneseRomajiGlidePoc {
         return range(points);
     }
 
+    /**
+     * Copies the collected dumps to the clipboard once per process, after the first decoded stroke,
+     * so the structures can be shared from the device without adb.
+     */
+    private static void copyReportOnce(Object manager) {
+        if (reportCopied || REPORT.length() == 0) {
+            return;
+        }
+        try {
+            Object context = field(manager, "a");
+            if (!(context instanceof Context)) {
+                return;
+            }
+            ClipboardManager clipboard =
+                    (ClipboardManager) ((Context) context).getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard == null) {
+                return;
+            }
+            clipboard.setPrimaryClip(ClipData.newPlainText(TAG, REPORT.toString()));
+            reportCopied = true;
+            Log.i(TAG, "poc: diagnostic report copied to clipboard (length=" + REPORT.length() + ")");
+        } catch (Throwable failure) {
+            logFailure("poc: report copy failed", failure);
+        }
+    }
+
+    static String reportForTest() {
+        return REPORT.toString();
+    }
+
     private static void logChunks(String text) {
+        if (REPORT.length() + text.length() < MAX_REPORT) {
+            REPORT.append(text).append('\n');
+        }
         for (int start = 0; start < text.length(); start += LOG_CHUNK) {
             Log.i(TAG, text.substring(start, Math.min(text.length(), start + LOG_CHUNK)));
         }
@@ -493,6 +533,8 @@ final class GboardJapaneseRomajiGlidePoc {
             DUMPED_LAYOUTS.clear();
         }
         touchDumps = 0;
+        REPORT.setLength(0);
+        reportCopied = false;
         keyDumps = 0;
         failureLogs = 0;
     }

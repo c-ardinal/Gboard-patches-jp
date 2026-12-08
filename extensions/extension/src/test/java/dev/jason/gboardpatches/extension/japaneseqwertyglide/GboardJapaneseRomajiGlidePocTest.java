@@ -85,6 +85,25 @@ public final class GboardJapaneseRomajiGlidePocTest {
     }
 
     @Test
+    public void firstDecodedStrokeCopiesTheDiagnosticReportToTheClipboard() {
+        FakeManager manager = new FakeManager();
+        manager.a = org.robolectric.RuntimeEnvironment.getApplication();
+        GboardJapaneseRomajiGlidePoc.Sender sender = new GboardJapaneseRomajiGlidePoc.Sender() {
+            @Override
+            public void send(Object context, String text) {
+            }
+        };
+        GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10044, layout()), sender);
+        GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10029, stroke('s', 'u')), sender);
+        android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
+                manager.a.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+        String copied = String.valueOf(clipboard.getPrimaryClip().getItemAt(0).getText());
+        Assert.assertTrue(copied, copied.contains("poc: kana layout"));
+        Assert.assertTrue(copied, copied.contains("poc: touch"));
+        Assert.assertTrue(copied, copied.contains("hiragana=す"));
+    }
+
+    @Test
     public void describeDumpsNestedProtoShapes() {
         FakeTouch touch = new FakeTouch();
         touch.a.add(new FakeTouchPoint(1, 2));
@@ -131,6 +150,10 @@ public final class GboardJapaneseRomajiGlidePocTest {
             points.add(new GboardJapaneseRomajiGlidePoc.Point(
                     from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t));
         }
+    }
+
+    public static final class FakeManager {
+        public android.content.Context a;
     }
 
     public static final class FakeLayout {
