@@ -525,7 +525,7 @@ public final class GboardJapaneseQwertyGlideRuntime {
     private static final GboardJapaneseRomajiGlidePoc.Sender ROMAJI_SENDER =
             new GboardJapaneseRomajiGlidePoc.Sender() {
                 @Override
-                public void send(final Object context, final String romaji) {
+                public void send(final Object context, final List<GboardRomajiReading> readings) {
                     final long epoch = inputEpoch;
                     MainThread.HANDLER.post(new Runnable() {
                         @Override
@@ -533,13 +533,24 @@ public final class GboardJapaneseQwertyGlideRuntime {
                             if (epoch != inputEpoch) {
                                 return;
                             }
+                            String path = "PLAIN_TEXT";
                             try {
-                                sendPlainText(context, romaji);
-                                Log.i(GboardJapaneseRomajiGlidePoc.TAG,
-                                        "poc: sent PLAIN_TEXT romaji (length=" + romaji.length() + ")");
+                                if (GboardMozcComposition.send(GboardJapaneseRomajiGlidePoc.japaneseIme(), readings)) {
+                                    path = "UPDATE_COMPOSITION";
+                                } else {
+                                    sendPlainText(context, readings.get(0).text);
+                                }
                             } catch (Throwable failure) {
-                                logFailure("poc: romaji delivery failed", failure);
+                                logFailure("poc: UPDATE_COMPOSITION failed, falling back to PLAIN_TEXT", failure);
+                                try {
+                                    sendPlainText(context, readings.get(0).text);
+                                } catch (Throwable fallback) {
+                                    logFailure("poc: romaji delivery failed", fallback);
+                                    return;
+                                }
                             }
+                            Log.i(GboardJapaneseRomajiGlidePoc.TAG,
+                                    "poc: sent " + readings.size() + " readings via " + path);
                         }
                     });
                 }

@@ -69,8 +69,8 @@ public final class GboardJapaneseRomajiGlidePocTest {
         final List<String> sent = new ArrayList<String>();
         GboardJapaneseRomajiGlidePoc.Sender sender = new GboardJapaneseRomajiGlidePoc.Sender() {
             @Override
-            public void send(Object context, String romaji) {
-                sent.add(romaji);
+            public void send(Object context, List<GboardRomajiReading> readings) {
+                sent.add(texts(readings));
             }
         };
         Assert.assertFalse(GboardJapaneseRomajiGlidePoc.handle(null, manager,
@@ -90,7 +90,7 @@ public final class GboardJapaneseRomajiGlidePocTest {
         manager.a = org.robolectric.RuntimeEnvironment.getApplication();
         GboardJapaneseRomajiGlidePoc.Sender sender = new GboardJapaneseRomajiGlidePoc.Sender() {
             @Override
-            public void send(Object context, String text) {
+            public void send(Object context, List<GboardRomajiReading> readings) {
             }
         };
         GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10044, layout()), sender);
@@ -114,23 +114,23 @@ public final class GboardJapaneseRomajiGlidePocTest {
             }
 
             @Override
-            public List<String> decode(float[] packedPoints) {
+            public List<GboardRomajiReading> decode(float[] packedPoints) {
                 strokes.add(packedPoints);
-                return Arrays.asList("あした", "あいた");
+                return Arrays.asList(new GboardRomajiReading("あした", -1.5), new GboardRomajiReading("あいた", -3));
             }
         });
         Object manager = new Object();
         final List<String> sent = new ArrayList<String>();
         GboardJapaneseRomajiGlidePoc.Sender sender = new GboardJapaneseRomajiGlidePoc.Sender() {
             @Override
-            public void send(Object context, String text) {
-                sent.add(text);
+            public void send(Object context, List<GboardRomajiReading> readings) {
+                sent.add(texts(readings));
             }
         };
         GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10044, sizedLayout()), sender);
         GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10029, timedStroke()), sender);
         GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10029, timedStroke()), sender);
-        Assert.assertEquals(Arrays.asList("あした", "あした"), sent);
+        Assert.assertEquals(Arrays.asList("あした,あいた", "あした,あいた"), sent);
         Assert.assertEquals(1, layouts.size());
         Assert.assertEquals(2, strokes.size());
         float[] packed = strokes.get(0);
@@ -147,16 +147,16 @@ public final class GboardJapaneseRomajiGlidePocTest {
             }
 
             @Override
-            public List<String> decode(float[] packedPoints) {
-                return new ArrayList<String>();
+            public List<GboardRomajiReading> decode(float[] packedPoints) {
+                return new ArrayList<GboardRomajiReading>();
             }
         });
         Object manager = new Object();
         final List<String> sent = new ArrayList<String>();
         GboardJapaneseRomajiGlidePoc.Sender sender = new GboardJapaneseRomajiGlidePoc.Sender() {
             @Override
-            public void send(Object context, String text) {
-                sent.add(text);
+            public void send(Object context, List<GboardRomajiReading> readings) {
+                sent.add(texts(readings));
             }
         };
         GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10044, sizedLayout()), sender);
@@ -308,5 +308,16 @@ public final class GboardJapaneseRomajiGlidePocTest {
             c = code;
             e = data;
         }
+    }
+
+    private static String texts(List<GboardRomajiReading> readings) {
+        StringBuilder joined = new StringBuilder();
+        for (GboardRomajiReading reading : readings) {
+            if (joined.length() > 0) {
+                joined.append(',');
+            }
+            joined.append(reading.text);
+        }
+        return joined.toString();
     }
 }

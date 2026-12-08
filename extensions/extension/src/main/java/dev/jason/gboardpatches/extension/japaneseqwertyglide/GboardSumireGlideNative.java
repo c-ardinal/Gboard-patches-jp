@@ -58,17 +58,40 @@ final class GboardSumireGlideNative implements GboardRomajiGlideBackend {
     }
 
     @Override
-    public List<String> decode(float[] packedPoints) {
-        List<String> readings = new ArrayList<String>();
+    public List<GboardRomajiReading> decode(float[] packedPoints) {
+        List<GboardRomajiReading> readings = new ArrayList<GboardRomajiReading>();
         String[] rows = nativeDecode(handle, packedPoints, TOP_K);
         if (rows == null) {
             return readings;
         }
         for (String row : rows) {
-            int tab = row.indexOf('\t');
-            readings.add(tab >= 0 ? row.substring(0, tab) : row);
+            GboardRomajiReading reading = parse(row);
+            if (reading != null) {
+                readings.add(reading);
+            }
         }
         return readings;
+    }
+
+    /** Parses a JNI row "hiragana\tscore"; a missing or malformed score becomes 0. */
+    static GboardRomajiReading parse(String row) {
+        if (row == null) {
+            return null;
+        }
+        int tab = row.indexOf('\t');
+        String text = tab >= 0 ? row.substring(0, tab) : row;
+        if (text.isEmpty()) {
+            return null;
+        }
+        double score = 0;
+        if (tab >= 0) {
+            try {
+                score = Double.parseDouble(row.substring(tab + 1).trim());
+            } catch (NumberFormatException ignored) {
+                score = 0;
+            }
+        }
+        return new GboardRomajiReading(text, score);
     }
 
     private static boolean supportsAbi() {

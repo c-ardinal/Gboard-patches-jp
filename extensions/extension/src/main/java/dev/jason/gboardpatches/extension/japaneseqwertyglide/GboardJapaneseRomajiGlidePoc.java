@@ -45,7 +45,22 @@ final class GboardJapaneseRomajiGlidePoc {
     private static int failureLogs;
 
     interface Sender {
-        void send(Object context, String romaji) throws Exception;
+        /** readings: hiragana, best first, never empty. */
+        void send(Object context, List<GboardRomajiReading> readings) throws Exception;
+    }
+
+    private static volatile java.lang.ref.WeakReference<Object> imeReference;
+
+    /** Remembers the Japanese IME that handles key events, for UPDATE_COMPOSITION delivery. */
+    static void observeIme(Object ime) {
+        if (ime != null && japaneseIme() != ime) {
+            imeReference = new java.lang.ref.WeakReference<Object>(ime);
+        }
+    }
+
+    static Object japaneseIme() {
+        java.lang.ref.WeakReference<Object> reference = imeReference;
+        return reference == null ? null : reference.get();
     }
 
     private GboardJapaneseRomajiGlidePoc() {
@@ -149,15 +164,18 @@ final class GboardJapaneseRomajiGlidePoc {
                 geometry = GEOMETRIES.get(manager);
             }
             dumpTouch(touch);
-            String hiragana = decodeWithBackend(geometry, touch);
-            if (hiragana == null) {
+            List<GboardRomajiReading> readings = decodeWithBackend(geometry, touch);
+            if (readings == null) {
                 String romaji = decode(layout, touch);
-                hiragana = romaji == null ? null : GboardRomajiKana.toHiragana(romaji);
+                String hiragana = romaji == null ? null : GboardRomajiKana.toHiragana(romaji);
                 logChunks("poc: naive romaji=" + (romaji == null ? "<none>" : romaji)
                         + ", hiragana=" + (hiragana == null ? "<none>" : hiragana));
+                if (hiragana != null && !hiragana.isEmpty()) {
+                    readings = Collections.singletonList(new GboardRomajiReading(hiragana, 0));
+                }
             }
-            if (hiragana != null && !hiragana.isEmpty()) {
-                sender.send(context, hiragana);
+            if (readings != null && !readings.isEmpty()) {
+                sender.send(context, readings);
             }
             copyReportOnce(manager);
             return true;
@@ -168,7 +186,7 @@ final class GboardJapaneseRomajiGlidePoc {
     }
 
     /** Decodes with sumire-glide when it is loaded; null falls back to the naive decoder. */
-    static String decodeWithBackend(GboardRomajiGlideGeometry geometry, Object touch) {
+    static List<GboardRomajiReading> decodeWithBackend(GboardRomajiGlideGeometry geometry, Object touch) {
         GboardRomajiGlideBackend current = backend;
         if (current == null || geometry == null || touch == null) {
             logChunks("poc: sumire unavailable (engine=" + (current != null) + ", geometry=" + (geometry != null) + ")");
@@ -184,10 +202,10 @@ final class GboardJapaneseRomajiGlidePoc {
                 appliedGeometry = geometry;
             }
             long started = System.nanoTime();
-            List<String> readings = current.decode(geometry.pack(points));
+            List<GboardRomajiReading> readings = current.decode(geometry.pack(points));
             logChunks("poc: sumire readings=" + readings + " points=" + points.size()
                     + " micros=" + (System.nanoTime() - started) / 1000);
-            return readings.isEmpty() ? null : readings.get(0);
+            return readings.isEmpty() ? null : readings;
         } catch (Throwable failure) {
             logFailure("poc: sumire decode failed", failure);
             return null;

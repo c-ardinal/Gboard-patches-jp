@@ -8,5 +8,5 @@ interface GboardRomajiGlideBackend {
     void setLayout(float[] coords, byte[] mask);
 
     /** packedPoints: (x, y, dtMs) per point, x and y normalized to the letter bounds. */
-    List<String> decode(float[] packedPoints);
+    List<GboardRomajiReading> decode(float[] packedPoints);
 }

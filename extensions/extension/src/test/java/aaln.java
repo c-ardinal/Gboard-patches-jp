@@ -6,4 +6,11 @@ public final class aaln {
             return new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
         };
     }
+
+    /** Mutable copy of a repeated proto field, as GeneratedMessageLite.mutableCopy. */
+    public static aamd E(aamd list) {
+        aamd copy = new aamd(true);
+        copy.addAll(list);
+        return copy;
+    }
 }
