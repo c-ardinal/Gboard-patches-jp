@@ -1,0 +1,476 @@
+package dev.jason.gboardpatches.extension.japaneseqwertyglide;
+
+import android.util.Log;
+
+import java.lang.reflect.Array;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * PoC: romaji glide on the Japanese QWERTY kana layout without the stock Delight5 decoder.
+ *
+ * <p>Verifies two points on a device: (1) the Latin gesture handler emits stroke events with touch
+ * data on the kana layout, and (2) a romaji string sent as PLAIN_TEXT reaches Mozc as a kana
+ * composition. The decoder here is a naive nearest-key path; it is a placeholder for the bundled
+ * sumire-glide decoder. Obfuscated proto shapes are unknown, so geometry is read heuristically
+ * and the raw structures are dumped to logcat (tag {@value #TAG}).</p>
+ */
+final class GboardJapaneseRomajiGlidePoc {
+    static final String TAG = "GboardJaRomajiPoc";
+    static final int LAYOUT_CHANGED = -10044;
+    static final int GESTURE_IN_PROGRESS = -10028;
+    static final int GESTURE_FINAL = -10029;
+    private static final int MAX_DUMPS = 3;
+    private static final int LOG_CHUNK = 3000;
+    private static final double CORNER_DEGREES = 50;
+
+    private static final Map<Object, Object> LAYOUTS = new WeakHashMap<Object, Object>();
+    private static final Map<Object, Boolean> DUMPED_LAYOUTS = new WeakHashMap<Object, Boolean>();
+    private static int touchDumps;
+    private static int failureLogs;
+
+    interface Sender {
+        void send(Object context, String romaji) throws Exception;
+    }
+
+    private GboardJapaneseRomajiGlidePoc() {
+    }
+
+    static final class Point {
+        final float x;
+        final float y;
+
+        Point(float x, float y) {
+            this.x = x;
+            this.y = y;
+        }
+    }
+
+    static final class KeyCenter {
+        final char letter;
+        final float x;
+        final float y;
+
+        KeyCenter(char letter, float x, float y) {
+            this.letter = letter;
+            this.x = x;
+            this.y = y;
+        }
+    }
+
+    /** Handles one handler event of a kana manager. Returns true when the stroke is consumed. */
+    static boolean handle(Object context, Object manager, Object event, Sender sender) {
+        boolean gesture = false;
+        try {
+            Object[] actions = (Object[]) field(event, "b");
+            if (actions == null || actions.length != 1 || actions[0] == null) {
+                return false;
+            }
+            Object action = actions[0];
+            int code = ((Number) field(action, "c")).intValue();
+            if (code == LAYOUT_CHANGED) {
+                Object layout = field(action, "e");
+                synchronized (LAYOUTS) {
+                    LAYOUTS.put(manager, layout);
+                }
+                dumpLayoutOnce(layout);
+                return false;
+            }
+            gesture = code == GESTURE_IN_PROGRESS || code == GESTURE_FINAL;
+            if (code != GESTURE_FINAL) {
+                return gesture;
+            }
+            Object touch = field(action, "e");
+            Object layout;
+            synchronized (LAYOUTS) {
+                layout = LAYOUTS.get(manager);
+            }
+            dumpTouch(touch);
+            String romaji = decode(layout, touch);
+            Log.i(TAG, "poc: decoded romaji=" + (romaji == null ? "<none>" : romaji));
+            if (romaji != null && !romaji.isEmpty()) {
+                sender.send(context, romaji);
+            }
+            return true;
+        } catch (Throwable failure) {
+            logFailure("poc: stroke dropped", failure);
+            return gesture;
+        }
+    }
+
+    static String decode(Object layout, Object touch) throws ReflectiveOperationException {
+        if (layout == null || touch == null) {
+            Log.w(TAG, "poc: missing layout=" + (layout == null) + " touch=" + (touch == null));
+            return null;
+        }
+        List<Point> points = extractPoints(touch);
+        if (points.size() < 2) {
+            Log.w(TAG, "poc: touch points not found (count=" + points.size() + ")");
+            return null;
+        }
+        List<KeyCenter> origin = keyCenters(layout, false);
+        List<KeyCenter> centered = keyCenters(layout, true);
+        if (origin.isEmpty()) {
+            Log.w(TAG, "poc: no letter keys with geometry in layout");
+            return null;
+        }
+        double originError = meanDistance(points, origin);
+        double centeredError = centered.isEmpty() ? Double.MAX_VALUE : meanDistance(points, centered);
+        List<KeyCenter> keys = centeredError < originError ? centered : origin;
+        Log.i(TAG, "poc: points=" + points.size() + " range=" + range(points)
+                + ", keys=" + keys.size() + " keyRange=" + keyRange(keys)
+                + ", meanDist(origin)=" + originError + " meanDist(centered)=" + centeredError);
+        Log.i(TAG, "poc: nearest-key path=" + path(points, keys));
+        return corners(points, keys);
+    }
+
+    /** Collapsed nearest-key path, e.g. "kjhgfdsa". */
+    static String path(List<Point> points, List<KeyCenter> keys) {
+        StringBuilder builder = new StringBuilder();
+        for (Point point : points) {
+            append(builder, nearest(point, keys).letter);
+        }
+        return builder.toString();
+    }
+
+    /** Start key, keys at sharp turns, and end key; adjacent duplicates collapsed. */
+    static String corners(List<Point> points, List<KeyCenter> keys) {
+        List<Point> pruned = new ArrayList<Point>();
+        for (Point point : points) {
+            if (pruned.isEmpty() || distance(pruned.get(pruned.size() - 1), point) > 1e-3) {
+                pruned.add(point);
+            }
+        }
+        StringBuilder builder = new StringBuilder();
+        append(builder, nearest(pruned.get(0), keys).letter);
+        int window = Math.max(1, pruned.size() / 20);
+        for (int index = window; index + window < pruned.size(); index++) {
+            if (turnDegrees(pruned.get(index - window), pruned.get(index), pruned.get(index + window))
+                    >= CORNER_DEGREES) {
+                append(builder, nearest(pruned.get(index), keys).letter);
+            }
+        }
+        append(builder, nearest(pruned.get(pruned.size() - 1), keys).letter);
+        return builder.toString();
+    }
+
+    private static void append(StringBuilder builder, char letter) {
+        if (builder.length() == 0 || builder.charAt(builder.length() - 1) != letter) {
+            builder.append(letter);
+        }
+    }
+
+    static double turnDegrees(Point before, Point at, Point after) {
+        double ax = at.x - before.x;
+        double ay = at.y - before.y;
+        double bx = after.x - at.x;
+        double by = after.y - at.y;
+        double lengths = Math.hypot(ax, ay) * Math.hypot(bx, by);
+        if (lengths == 0) {
+            return 0;
+        }
+        double cos = Math.max(-1, Math.min(1, (ax * bx + ay * by) / lengths));
+        return Math.toDegrees(Math.acos(cos));
+    }
+
+    private static KeyCenter nearest(Point point, List<KeyCenter> keys) {
+        KeyCenter best = keys.get(0);
+        double bestDistance = Double.MAX_VALUE;
+        for (KeyCenter key : keys) {
+            double d = Math.hypot(point.x - key.x, point.y - key.y);
+            if (d < bestDistance) {
+                bestDistance = d;
+                best = key;
+            }
+        }
+        return best;
+    }
+
+    private static double meanDistance(List<Point> points, List<KeyCenter> keys) {
+        double sum = 0;
+        for (Point point : points) {
+            KeyCenter key = nearest(point, keys);
+            sum += Math.hypot(point.x - key.x, point.y - key.y);
+        }
+        return sum / points.size();
+    }
+
+    private static double distance(Point a, Point b) {
+        return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    /** Letter keys of layout.g with code d. Floats ordered by field name are read as (x, y[, w, h]). */
+    static List<KeyCenter> keyCenters(Object layout, boolean centerFromOrigin)
+            throws ReflectiveOperationException {
+        List<KeyCenter> result = new ArrayList<KeyCenter>();
+        Object keys = field(layout, "g");
+        if (!(keys instanceof List)) {
+            return result;
+        }
+        for (Object key : (List<?>) keys) {
+            if (key == null) {
+                continue;
+            }
+            char letter = letter(((Number) field(key, "d")).intValue());
+            if (letter == 0) {
+                continue;
+            }
+            float[] floats = floats(key);
+            if (floats.length < 2 || (centerFromOrigin && floats.length < 4)) {
+                continue;
+            }
+            float x = floats[0];
+            float y = floats[1];
+            if (centerFromOrigin) {
+                x += floats[2] / 2f;
+                y += floats[3] / 2f;
+            }
+            result.add(new KeyCenter(letter, x, y));
+        }
+        return result;
+    }
+
+    static char letter(int code) {
+        if (code >= 'A' && code <= 'Z') {
+            return (char) (code + ('a' - 'A'));
+        }
+        if (code >= 'a' && code <= 'z') {
+            return (char) code;
+        }
+        if (code == '-' || code == 0x30FC) {
+            return '-';
+        }
+        return 0;
+    }
+
+    /** Points as a repeated message of (x, y, ...) floats, or as parallel float lists. */
+    static List<Point> extractPoints(Object touch) throws ReflectiveOperationException {
+        List<Point> points = new ArrayList<Point>();
+        List<List<?>> floatLists = new ArrayList<List<?>>();
+        for (Field field : instanceFields(touch.getClass())) {
+            List<?> items = asList(field.get(touch));
+            if (items == null || items.isEmpty()) {
+                continue;
+            }
+            Object first = items.get(0);
+            if (first instanceof Float) {
+                floatLists.add(items);
+                continue;
+            }
+            if (first == null || first instanceof Number || first instanceof CharSequence) {
+                continue;
+            }
+            if (floats(first).length < 2) {
+                continue;
+            }
+            for (Object item : items) {
+                float[] values = floats(item);
+                if (values.length >= 2) {
+                    points.add(new Point(values[0], values[1]));
+                }
+            }
+            return points;
+        }
+        if (floatLists.size() >= 2 && floatLists.get(0).size() == floatLists.get(1).size()) {
+            List<?> xs = floatLists.get(0);
+            List<?> ys = floatLists.get(1);
+            for (int index = 0; index < xs.size(); index++) {
+                points.add(new Point(((Number) xs.get(index)).floatValue(),
+                        ((Number) ys.get(index)).floatValue()));
+            }
+        }
+        return points;
+    }
+
+    private static List<?> asList(Object value) {
+        if (value instanceof List) {
+            return (List<?>) value;
+        }
+        if (value != null && value.getClass().isArray()
+                && !value.getClass().getComponentType().isPrimitive()) {
+            List<Object> items = new ArrayList<Object>();
+            for (int index = 0; index < Array.getLength(value); index++) {
+                items.add(Array.get(value, index));
+            }
+            return items;
+        }
+        return null;
+    }
+
+    static float[] floats(Object target) throws ReflectiveOperationException {
+        List<Float> values = new ArrayList<Float>();
+        for (Field field : instanceFields(target.getClass())) {
+            if (field.getType() == float.class) {
+                values.add(field.getFloat(target));
+            }
+        }
+        float[] result = new float[values.size()];
+        for (int index = 0; index < result.length; index++) {
+            result[index] = values.get(index);
+        }
+        return result;
+    }
+
+    /** Declared instance fields of the class only, ordered by obfuscated name (a, b, ..., aa). */
+    static List<Field> instanceFields(Class<?> type) {
+        List<Field> fields = new ArrayList<Field>();
+        for (Field field : type.getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers()) || field.isSynthetic()) {
+                continue;
+            }
+            field.setAccessible(true);
+            fields.add(field);
+        }
+        Collections.sort(fields, new Comparator<Field>() {
+            @Override
+            public int compare(Field left, Field right) {
+                int byLength = left.getName().length() - right.getName().length();
+                return byLength != 0 ? byLength : left.getName().compareTo(right.getName());
+            }
+        });
+        return fields;
+    }
+
+    private static void dumpLayoutOnce(Object layout) {
+        if (layout == null) {
+            return;
+        }
+        synchronized (DUMPED_LAYOUTS) {
+            if (DUMPED_LAYOUTS.containsKey(layout) || DUMPED_LAYOUTS.size() >= MAX_DUMPS) {
+                return;
+            }
+            DUMPED_LAYOUTS.put(layout, Boolean.TRUE);
+        }
+        try {
+            StringBuilder builder = new StringBuilder("poc: kana layout ");
+            builder.append(field(layout, "e")).append('x').append(field(layout, "f"));
+            Object keys = field(layout, "g");
+            if (keys instanceof List) {
+                builder.append(", keys=").append(((List<?>) keys).size()).append('\n');
+                for (Object key : (List<?>) keys) {
+                    builder.append("  ")
+                            .append(describe(key, 0, new IdentityHashMap<Object, Boolean>()))
+                            .append('\n');
+                }
+            }
+            logChunks(builder.toString());
+        } catch (Throwable failure) {
+            logFailure("poc: layout dump failed", failure);
+        }
+    }
+
+    private static void dumpTouch(Object touch) {
+        if (touch == null || touchDumps >= MAX_DUMPS) {
+            return;
+        }
+        touchDumps++;
+        logChunks("poc: touch " + describe(touch, 0, new IdentityHashMap<Object, Boolean>()));
+    }
+
+    /** Field dump of a proto-lite object: scalars, list sizes and the first two elements. */
+    static String describe(Object value, int depth, Map<Object, Boolean> seen) {
+        if (value == null || value instanceof Number || value instanceof Boolean
+                || value instanceof CharSequence || value instanceof Character || value instanceof Enum) {
+            return String.valueOf(value);
+        }
+        if (depth > 3 || seen.containsKey(value)) {
+            return value.getClass().getName() + "@...";
+        }
+        seen.put(value, Boolean.TRUE);
+        List<?> items = asList(value);
+        if (items != null) {
+            StringBuilder builder = new StringBuilder("[size=").append(items.size());
+            for (int index = 0; index < Math.min(2, items.size()); index++) {
+                builder.append(", ").append(describe(items.get(index), depth + 1, seen));
+            }
+            return builder.append(']').toString();
+        }
+        if (value.getClass().isArray()) {
+            return value.getClass().getComponentType().getName() + "[" + Array.getLength(value) + "]";
+        }
+        StringBuilder builder = new StringBuilder(value.getClass().getName()).append('{');
+        boolean first = true;
+        for (Field field : instanceFields(value.getClass())) {
+            String name = field.getName();
+            if (name.startsWith("memoized") || name.equals("unknownFields")) {
+                continue;
+            }
+            if (!first) {
+                builder.append(", ");
+            }
+            first = false;
+            builder.append(name).append(':').append(field.getType().getSimpleName()).append('=');
+            try {
+                builder.append(describe(field.get(value), depth + 1, seen));
+            } catch (Throwable failure) {
+                builder.append('!').append(failure.getClass().getSimpleName());
+            }
+        }
+        return builder.append('}').toString();
+    }
+
+    private static String range(List<Point> points) {
+        float minX = Float.MAX_VALUE;
+        float minY = Float.MAX_VALUE;
+        float maxX = -Float.MAX_VALUE;
+        float maxY = -Float.MAX_VALUE;
+        for (Point point : points) {
+            minX = Math.min(minX, point.x);
+            minY = Math.min(minY, point.y);
+            maxX = Math.max(maxX, point.x);
+            maxY = Math.max(maxY, point.y);
+        }
+        return "(" + minX + "," + minY + ")-(" + maxX + "," + maxY + ")";
+    }
+
+    private static String keyRange(List<KeyCenter> keys) {
+        List<Point> points = new ArrayList<Point>();
+        for (KeyCenter key : keys) {
+            points.add(new Point(key.x, key.y));
+        }
+        return range(points);
+    }
+
+    private static void logChunks(String text) {
+        for (int start = 0; start < text.length(); start += LOG_CHUNK) {
+            Log.i(TAG, text.substring(start, Math.min(text.length(), start + LOG_CHUNK)));
+        }
+    }
+
+    private static Object field(Object target, String name) throws ReflectiveOperationException {
+        for (Class<?> type = target.getClass(); type != null; type = type.getSuperclass()) {
+            try {
+                Field field = type.getDeclaredField(name);
+                field.setAccessible(true);
+                return field.get(target);
+            } catch (NoSuchFieldException ignored) {
+                // Continue with the superclass.
+            }
+        }
+        throw new NoSuchFieldException(target.getClass().getName() + "." + name);
+    }
+
+    private static void logFailure(String message, Throwable failure) {
+        if (++failureLogs <= 5) {
+            Log.w(TAG, message, failure);
+        }
+    }
+
+    static void resetForTest() {
+        synchronized (LAYOUTS) {
+            LAYOUTS.clear();
+        }
+        synchronized (DUMPED_LAYOUTS) {
+            DUMPED_LAYOUTS.clear();
+        }
+        touchDumps = 0;
+        failureLogs = 0;
+    }
+}

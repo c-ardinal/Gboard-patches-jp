@@ -234,6 +234,9 @@ public final class GboardJapaneseQwertyGlideRuntime {
                 return false;
             }
             Object manager = field(context, "b");
+            if (isKanaManager(manager)) {
+                return GboardJapaneseRomajiGlidePoc.handle(context, manager, event, ROMAJI_SENDER);
+            }
             BridgeState bridge = bridge(manager);
             if (bridge == null) {
                 return false;
@@ -512,6 +515,52 @@ public final class GboardJapaneseQwertyGlideRuntime {
         }
     }
 
+    static boolean isKanaManager(Object manager) {
+        synchronized (JAPANESE_MANAGERS) {
+            return manager != null && "kana".equals(JAPANESE_MANAGERS.get(manager));
+        }
+    }
+
+    /** PoC: sends the decoded romaji to the IME as one PLAIN_TEXT event, after the stroke event returns. */
+    private static final GboardJapaneseRomajiGlidePoc.Sender ROMAJI_SENDER =
+            new GboardJapaneseRomajiGlidePoc.Sender() {
+                @Override
+                public void send(final Object context, final String romaji) {
+                    final long epoch = inputEpoch;
+                    MainThread.HANDLER.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (epoch != inputEpoch) {
+                                return;
+                            }
+                            try {
+                                sendPlainText(context, romaji);
+                                Log.i(GboardJapaneseRomajiGlidePoc.TAG,
+                                        "poc: sent PLAIN_TEXT romaji (length=" + romaji.length() + ")");
+                            } catch (Throwable failure) {
+                                logFailure("poc: romaji delivery failed", failure);
+                            }
+                        }
+                    });
+                }
+            };
+
+    private static void sendPlainText(Object context, String text) throws ReflectiveOperationException {
+        ClassLoader loader = context.getClass().getClassLoader();
+        Class<?> actionType = Class.forName("qbc", false, loader);
+        Object action = actionType.getConstructor(int.class,
+                Class.forName("qbb", false, loader), Object.class, int.class)
+                .newInstance(-10009, null, text, Integer.MAX_VALUE);
+        Class<?> eventType = Class.forName("ohe", false, loader);
+        Object event = eventType.getMethod("d", actionType).invoke(null, action);
+        OWN_INPUT.set(Boolean.TRUE);
+        try {
+            invoke(context, "n", new Class<?>[] {eventType}, event);
+        } finally {
+            OWN_INPUT.remove();
+        }
+    }
+
     private static void deliverWord(final DecodeRequest request, final String word, final long id) {
         MainThread.HANDLER.post(new Runnable() {
             @Override
@@ -683,7 +732,7 @@ public final class GboardJapaneseQwertyGlideRuntime {
         }
         try {
             String mode = japaneseMode(keyboardDefResourceIds(keyboardDef));
-            if (!"ABC".equals(mode)) {
+            if (!"ABC".equals(mode) && !"kana".equals(mode)) {
                 return handlerInfos;
             }
             Object[] stock = (Object[]) handlerInfos;
@@ -696,8 +745,10 @@ public final class GboardJapaneseQwertyGlideRuntime {
                 JAPANESE_MANAGERS.put(manager, mode);
             }
             japaneseManagerSeen = true;
-            synchronized (BRIDGES) {
-                BRIDGES.put(manager, new BridgeState());
+            if ("ABC".equals(mode)) {
+                synchronized (BRIDGES) {
+                    BRIDGES.put(manager, new BridgeState());
+                }
             }
             Log.i(TAG, "attach: LatinGestureMotionEventHandler declared for Japanese QWERTY "
                     + mode + " (keyboardDef=" + hexIds(keyboardDefResourceIds(keyboardDef))
@@ -748,7 +799,8 @@ public final class GboardJapaneseQwertyGlideRuntime {
 
     static int gestureReadyForManager(Object manager) {
         synchronized (JAPANESE_MANAGERS) {
-            return "ABC".equals(JAPANESE_MANAGERS.get(manager)) ? FORCE_READY : USE_STOCK;
+            String mode = JAPANESE_MANAGERS.get(manager);
+            return "ABC".equals(mode) || "kana".equals(mode) ? FORCE_READY : USE_STOCK;
         }
     }
 
