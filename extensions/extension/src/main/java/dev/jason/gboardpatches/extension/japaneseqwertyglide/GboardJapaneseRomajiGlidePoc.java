@@ -19,12 +19,11 @@ import java.util.WeakHashMap;
 /**
  * PoC: romaji glide on the Japanese QWERTY kana layout without the stock Delight5 decoder.
  *
- * <p>Verifies two points on a device: (1) the Latin gesture handler emits stroke events with touch
- * data on the kana layout, and (2) a romaji string sent as PLAIN_TEXT reaches Mozc as a kana
- * composition. The romaji is converted to hiragana before sending, since Mozc composes
- * PLAIN_TEXT literally (romaji arrived as full-width letters). The decoder here is a naive
- * nearest-key path; it is a placeholder for the bundled sumire-glide decoder. Obfuscated proto shapes are unknown, so geometry is read heuristically
- * and the raw structures are dumped to logcat (tag {@value #TAG}).</p>
+ * <p>The Latin gesture handler supplies strokes on the kana layout. Final strokes are decoded by
+ * the bundled sumire-glide engine into hiragana and sent to Mozc as PLAIN_TEXT (Mozc composes
+ * PLAIN_TEXT literally, so hiragana is sent, not romaji). Until the engine is loaded, or when this
+ * build does not bundle it, a naive nearest-key decoder is used. Layout and touch structures are
+ * dumped to logcat (tag {@value #TAG}) and copied to the clipboard once for diagnosis.</p>
  */
 final class GboardJapaneseRomajiGlidePoc {
     static final String TAG = "GboardJaRomajiPoc";
@@ -55,12 +54,53 @@ final class GboardJapaneseRomajiGlidePoc {
     static final class Point {
         final float x;
         final float y;
+        /** Elapsed milliseconds since the stroke started, or -1 when unknown. */
+        final long timeMs;
 
         Point(float x, float y) {
+            this(x, y, -1);
+        }
+
+        Point(float x, float y, long timeMs) {
             this.x = x;
             this.y = y;
+            this.timeMs = timeMs;
         }
     }
+
+    /** Letter key of layout.g: code d, center (h, i) and size (j, k) in keyboard pixels. */
+    static final class KeyRect {
+        final char letter;
+        final float x;
+        final float y;
+        final float width;
+        final float height;
+
+        KeyRect(char letter, float x, float y, float width, float height) {
+            this.letter = letter;
+            this.x = x;
+            this.y = y;
+            this.width = width;
+            this.height = height;
+        }
+    }
+
+    interface BackendFactory {
+        GboardRomajiGlideBackend create(Context context) throws Exception;
+    }
+
+    private static final BackendFactory SUMIRE_FACTORY = new BackendFactory() {
+        @Override
+        public GboardRomajiGlideBackend create(Context context) throws Exception {
+            return GboardSumireGlideNative.create(context);
+        }
+    };
+    private static final Map<Object, GboardRomajiGlideGeometry> GEOMETRIES =
+            new WeakHashMap<Object, GboardRomajiGlideGeometry>();
+    private static BackendFactory backendFactory = SUMIRE_FACTORY;
+    private static volatile GboardRomajiGlideBackend backend;
+    private static boolean backendRequested;
+    private static GboardRomajiGlideGeometry appliedGeometry;
 
     static final class KeyCenter {
         final char letter;
@@ -88,8 +128,10 @@ final class GboardJapaneseRomajiGlidePoc {
                 Object layout = field(action, "e");
                 synchronized (LAYOUTS) {
                     LAYOUTS.put(manager, layout);
+                    GEOMETRIES.put(manager, layout == null ? null : GboardRomajiGlideGeometry.of(keyRects(layout)));
                 }
                 dumpLayoutOnce(layout);
+                requestBackend(manager);
                 return false;
             }
             gesture = code == GESTURE_IN_PROGRESS || code == GESTURE_FINAL;
@@ -101,14 +143,19 @@ final class GboardJapaneseRomajiGlidePoc {
             }
             Object touch = field(action, "e");
             Object layout;
+            GboardRomajiGlideGeometry geometry;
             synchronized (LAYOUTS) {
                 layout = LAYOUTS.get(manager);
+                geometry = GEOMETRIES.get(manager);
             }
             dumpTouch(touch);
-            String romaji = decode(layout, touch);
-            String hiragana = romaji == null ? null : GboardRomajiKana.toHiragana(romaji);
-            logChunks("poc: decoded romaji=" + (romaji == null ? "<none>" : romaji)
-                    + ", hiragana=" + (hiragana == null ? "<none>" : hiragana));
+            String hiragana = decodeWithBackend(geometry, touch);
+            if (hiragana == null) {
+                String romaji = decode(layout, touch);
+                hiragana = romaji == null ? null : GboardRomajiKana.toHiragana(romaji);
+                logChunks("poc: naive romaji=" + (romaji == null ? "<none>" : romaji)
+                        + ", hiragana=" + (hiragana == null ? "<none>" : hiragana));
+            }
             if (hiragana != null && !hiragana.isEmpty()) {
                 sender.send(context, hiragana);
             }
@@ -118,6 +165,91 @@ final class GboardJapaneseRomajiGlidePoc {
             logFailure("poc: stroke dropped", failure);
             return gesture;
         }
+    }
+
+    /** Decodes with sumire-glide when it is loaded; null falls back to the naive decoder. */
+    static String decodeWithBackend(GboardRomajiGlideGeometry geometry, Object touch) {
+        GboardRomajiGlideBackend current = backend;
+        if (current == null || geometry == null || touch == null) {
+            logChunks("poc: sumire unavailable (engine=" + (current != null) + ", geometry=" + (geometry != null) + ")");
+            return null;
+        }
+        try {
+            List<Point> points = extractPoints(touch);
+            if (points.size() < 2) {
+                return null;
+            }
+            if (appliedGeometry != geometry) {
+                current.setLayout(geometry.coords, geometry.mask);
+                appliedGeometry = geometry;
+            }
+            long started = System.nanoTime();
+            List<String> readings = current.decode(geometry.pack(points));
+            logChunks("poc: sumire readings=" + readings + " points=" + points.size()
+                    + " micros=" + (System.nanoTime() - started) / 1000);
+            return readings.isEmpty() ? null : readings.get(0);
+        } catch (Throwable failure) {
+            logFailure("poc: sumire decode failed", failure);
+            return null;
+        }
+    }
+
+    /** Starts loading sumire-glide once, off the main thread, from the keyboard's application context. */
+    private static void requestBackend(Object manager) {
+        synchronized (GEOMETRIES) {
+            if (backendRequested || backend != null) {
+                return;
+            }
+            backendRequested = true;
+        }
+        final Context context;
+        try {
+            Object value = field(manager, "a");
+            if (!(value instanceof Context)) {
+                logChunks("poc: sumire skipped (no context)");
+                return;
+            }
+            Context application = ((Context) value).getApplicationContext();
+            context = application != null ? application : (Context) value;
+        } catch (Throwable failure) {
+            logFailure("poc: sumire context unavailable", failure);
+            return;
+        }
+        final BackendFactory factory = backendFactory;
+        Thread loader = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                long started = System.nanoTime();
+                try {
+                    backend = factory.create(context);
+                    logChunks("poc: sumire loaded in " + (System.nanoTime() - started) / 1000000 + " ms");
+                } catch (Throwable failure) {
+                    logChunks("poc: sumire load failed: " + failure);
+                    logFailure("poc: sumire load failed", failure);
+                }
+            }
+        }, "GboardJaRomajiGlideLoader");
+        loader.setDaemon(true);
+        loader.start();
+    }
+
+    static List<KeyRect> keyRects(Object layout) throws ReflectiveOperationException {
+        List<KeyRect> result = new ArrayList<KeyRect>();
+        Object keys = field(layout, "g");
+        if (!(keys instanceof List)) {
+            return result;
+        }
+        for (Object key : (List<?>) keys) {
+            if (key == null) {
+                continue;
+            }
+            char letter = letter(((Number) field(key, "d")).intValue());
+            float[] floats = floats(key);
+            if (letter != 0 && floats.length >= 4) {
+                result.add(new KeyRect(letter, floats[0], floats[1], floats[2], floats[3]));
+            }
+        }
+        return result;
     }
 
     static String decode(Object layout, Object touch) throws ReflectiveOperationException {
@@ -288,7 +420,7 @@ final class GboardJapaneseRomajiGlidePoc {
             for (Object item : items) {
                 float[] values = floats(item);
                 if (values.length >= 2) {
-                    points.add(new Point(values[0], values[1]));
+                    points.add(new Point(values[0], values[1], firstLong(item)));
                 }
             }
             return points;
@@ -317,6 +449,16 @@ final class GboardJapaneseRomajiGlidePoc {
             return items;
         }
         return null;
+    }
+
+    /** First long field by obfuscated name order (yyv.h is the elapsed time), or -1. */
+    static long firstLong(Object target) throws ReflectiveOperationException {
+        for (Field field : instanceFields(target.getClass())) {
+            if (field.getType() == long.class) {
+                return field.getLong(target);
+            }
+        }
+        return -1;
     }
 
     static float[] floats(Object target) throws ReflectiveOperationException {
@@ -525,9 +667,23 @@ final class GboardJapaneseRomajiGlidePoc {
         }
     }
 
+    static void setBackendForTest(GboardRomajiGlideBackend value) {
+        backend = value;
+        appliedGeometry = null;
+        synchronized (GEOMETRIES) {
+            backendRequested = true;
+        }
+    }
+
     static void resetForTest() {
         synchronized (LAYOUTS) {
             LAYOUTS.clear();
+            GEOMETRIES.clear();
+        }
+        backend = null;
+        appliedGeometry = null;
+        synchronized (GEOMETRIES) {
+            backendRequested = true;
         }
         synchronized (DUMPED_LAYOUTS) {
             DUMPED_LAYOUTS.clear();

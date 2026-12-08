@@ -104,12 +104,95 @@ public final class GboardJapaneseRomajiGlidePocTest {
     }
 
     @Test
+    public void loadedBackendDecodesWithNormalizedPointsAndAppliesTheLayoutOnce() {
+        final List<float[]> layouts = new ArrayList<float[]>();
+        final List<float[]> strokes = new ArrayList<float[]>();
+        GboardJapaneseRomajiGlidePoc.setBackendForTest(new GboardRomajiGlideBackend() {
+            @Override
+            public void setLayout(float[] coords, byte[] mask) {
+                layouts.add(coords);
+            }
+
+            @Override
+            public List<String> decode(float[] packedPoints) {
+                strokes.add(packedPoints);
+                return Arrays.asList("あした", "あいた");
+            }
+        });
+        Object manager = new Object();
+        final List<String> sent = new ArrayList<String>();
+        GboardJapaneseRomajiGlidePoc.Sender sender = new GboardJapaneseRomajiGlidePoc.Sender() {
+            @Override
+            public void send(Object context, String text) {
+                sent.add(text);
+            }
+        };
+        GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10044, sizedLayout()), sender);
+        GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10029, timedStroke()), sender);
+        GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10029, timedStroke()), sender);
+        Assert.assertEquals(Arrays.asList("あした", "あした"), sent);
+        Assert.assertEquals(1, layouts.size());
+        Assert.assertEquals(2, strokes.size());
+        float[] packed = strokes.get(0);
+        Assert.assertEquals(9, packed.length);
+        Assert.assertEquals(14f, packed[5], 0f);
+        Assert.assertTrue(packed[0] >= 0f && packed[0] <= 1f);
+    }
+
+    @Test
+    public void backendWithoutReadingsFallsBackToTheNaiveDecoder() {
+        GboardJapaneseRomajiGlidePoc.setBackendForTest(new GboardRomajiGlideBackend() {
+            @Override
+            public void setLayout(float[] coords, byte[] mask) {
+            }
+
+            @Override
+            public List<String> decode(float[] packedPoints) {
+                return new ArrayList<String>();
+            }
+        });
+        Object manager = new Object();
+        final List<String> sent = new ArrayList<String>();
+        GboardJapaneseRomajiGlidePoc.Sender sender = new GboardJapaneseRomajiGlidePoc.Sender() {
+            @Override
+            public void send(Object context, String text) {
+                sent.add(text);
+            }
+        };
+        GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10044, sizedLayout()), sender);
+        GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10029, stroke('s', 'u')), sender);
+        Assert.assertEquals(Arrays.asList("す"), sent);
+    }
+
+    @Test
     public void describeDumpsNestedProtoShapes() {
         FakeTouch touch = new FakeTouch();
         touch.a.add(new FakeTouchPoint(1, 2));
         String dump = GboardJapaneseRomajiGlidePoc.describe(touch, 0, new IdentityHashMap<Object, Boolean>());
         Assert.assertTrue(dump, dump.contains("a:List=[size=1"));
         Assert.assertTrue(dump, dump.contains("a:float=1.0"));
+    }
+
+    private static FakeLayout sizedLayout() {
+        FakeLayout layout = new FakeLayout();
+        for (String row : ROWS) {
+            for (char letter : row.toCharArray()) {
+                float[] c = center(letter);
+                layout.g.add(new FakeKey(letter == '-' ? 0x30FC : letter, c[0], c[1], 100, 100));
+            }
+        }
+        return layout;
+    }
+
+    private static FakeTouch timedStroke() {
+        FakeTouch touch = new FakeTouch();
+        float[] a = center('a');
+        float[] s = center('s');
+        float[] i = center('i');
+        touch.a.add(new FakeTouchPoint(a[0], a[1], 0));
+        touch.a.add(new FakeTouchPoint(s[0], s[1], 14));
+        touch.a.add(new FakeTouchPoint(i[0], i[1], 30));
+        return touch;
     }
 
     private static FakeTouch stroke(char from, char to) {
@@ -195,6 +278,12 @@ public final class GboardJapaneseRomajiGlidePocTest {
         FakeTouchPoint(float x, float y) {
             a = x;
             b = y;
+        }
+
+        FakeTouchPoint(float x, float y, long time) {
+            a = x;
+            b = y;
+            c = time;
         }
     }
 
