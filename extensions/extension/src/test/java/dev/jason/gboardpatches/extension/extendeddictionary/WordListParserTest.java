@@ -236,6 +236,14 @@ public final class WordListParserTest {
     }
 
     @Test
+    public void zipIsHeldToTheInflatedBudgetNotToItsArchiveSize() throws Exception {
+        WordListParser.Limits limits = new WordListParser.Limits(100, 10_000, 1024);
+        byte[] first = zip("a.txt", "\n".repeat(980));
+        byte[] second = zip("b.txt", "s\tw\ten\n");
+        assertEquals(1, WordListParser.parse(List.of(first, second), limits, null).size());
+    }
+
+    @Test
     public void capsLanguageAndPosTagLengthBeforeMatchingThem() {
         String tooLong = "a".repeat(WordListParser.MAX_FIELD_LENGTH + 1);
         assertError("s\tw\t" + tooLong + "\n", WordListParser.Error.FIELD_TOO_LONG, 1);

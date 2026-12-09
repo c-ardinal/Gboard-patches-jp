@@ -261,7 +261,9 @@ final class WordListParser {
                     throw new Exceeded();
                 }
                 byte[] data = documents.get(++documentIndex);
-                if (data.length > remainingInputBytes) {
+                // A plain document inflates to its own size; a ZIP is held to the budget by
+                // InputBudget as it inflates, since its archive size says nothing about that.
+                if (!isZip(data) && data.length > remainingInputBytes) {
                     throw new Exceeded();
                 }
                 raw = new ByteArrayInputStream(data);
