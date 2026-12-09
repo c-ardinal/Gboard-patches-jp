@@ -1,8 +1,8 @@
 /** Test-only ABI fixture for a gesture handler context. */
-public final class pml {
+public final class ppd {
     public final Object b;
 
-    public pml(Object manager) {
+    public ppd(Object manager) {
         b = manager;
     }
 }

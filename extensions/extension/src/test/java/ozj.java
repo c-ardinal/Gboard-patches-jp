@@ -1,5 +1,5 @@
 /** Candidate builder ABI fixture. */
-public final class owr {
+public final class ozj {
     public CharSequence a;
-    public owu a() { return new owu(a); }
+    public ozm a() { return new ozm(a); }
 }
