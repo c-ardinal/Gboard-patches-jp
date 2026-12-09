@@ -26,12 +26,14 @@ public final class GboardMozcCompositionTest {
     }
 
     @Test
-    public void kanaAcceptsHiraganaAndLongVowelOnly() {
-        Assert.assertTrue(GboardMozcComposition.isKana("らーめん"));
-        Assert.assertTrue(GboardMozcComposition.isKana(""));
-        Assert.assertFalse(GboardMozcComposition.isKana("ラーメン"));
-        Assert.assertFalse(GboardMozcComposition.isKana("明日"));
-        Assert.assertFalse(GboardMozcComposition.isKana("asita"));
+    public void composableAcceptsHiraganaLongVowelAndLatinLetters() {
+        Assert.assertTrue(GboardMozcComposition.isComposable("らーめん"));
+        Assert.assertTrue(GboardMozcComposition.isComposable(""));
+        Assert.assertTrue(GboardMozcComposition.isComposable("glide"));
+        Assert.assertTrue(GboardMozcComposition.isComposable("ｇｌｉｄｅ"));
+        Assert.assertFalse(GboardMozcComposition.isComposable("ラーメン"));
+        Assert.assertFalse(GboardMozcComposition.isComposable("明日"));
+        Assert.assertFalse(GboardMozcComposition.isComposable("a1"));
     }
 
     @Test
@@ -68,10 +70,10 @@ public final class GboardMozcCompositionTest {
     }
 
     @Test
-    public void sendDeclinesWithoutAnImeOrOverANonKanaComposition() throws Exception {
+    public void sendDeclinesWithoutAnImeOrOverAConvertedComposition() throws Exception {
         List<GboardRomajiReading> readings = Collections.singletonList(new GboardRomajiReading("あした", 0));
         Assert.assertFalse(GboardMozcComposition.send(null, readings));
-        Object ime = ime("ABC");
+        Object ime = ime("明日");
         Assert.assertFalse(GboardMozcComposition.send(ime, readings));
         Assert.assertTrue(((List<?>) field(field(ime, "b"), "sent")).isEmpty());
     }

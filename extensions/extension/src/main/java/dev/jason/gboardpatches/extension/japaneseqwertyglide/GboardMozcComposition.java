@@ -40,7 +40,7 @@ final class GboardMozcComposition {
 
     /**
      * Returns false without sending when the IME is unknown or the current composition is not plain
-     * kana (UPDATE_COMPOSITION would replace it); the caller then falls back to PLAIN_TEXT.
+     * kana or Latin letters (UPDATE_COMPOSITION would replace it); the caller then falls back to PLAIN_TEXT.
      */
     static boolean send(Object ime, List<GboardRomajiReading> readings) throws ReflectiveOperationException {
         if (ime == null || readings == null || readings.isEmpty()) {
@@ -48,7 +48,7 @@ final class GboardMozcComposition {
         }
         Object composing = invoke(field(ime, "d"), "a");
         String prefix = composing instanceof String ? (String) composing : "";
-        if (!prefix.isEmpty() && !isKana(prefix)) {
+        if (!prefix.isEmpty() && !isComposable(prefix)) {
             return false;
         }
         Map<String, Double> events = compositionEvents(prefix, readings);
@@ -114,10 +114,14 @@ final class GboardMozcComposition {
         return weights;
     }
 
-    static boolean isKana(String text) {
+    /** Hiragana, the long vowel mark and Latin letters (English glide words) can be prefixed safely. */
+    static boolean isComposable(String text) {
         for (int i = 0; i < text.length(); i++) {
             char value = text.charAt(i);
-            if ((value < 'ぁ' || value > 'ゟ') && value != 'ー') {
+            boolean kana = (value >= '\u3041' && value <= '\u309f') || value == '\u30fc';
+            boolean latin = (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z')
+                    || (value >= '\uff21' && value <= '\uff3a') || (value >= '\uff41' && value <= '\uff5a');
+            if (!kana && !latin) {
                 return false;
             }
         }

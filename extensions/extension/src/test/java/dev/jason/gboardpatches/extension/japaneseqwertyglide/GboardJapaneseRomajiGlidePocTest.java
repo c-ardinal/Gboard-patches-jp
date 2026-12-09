@@ -69,8 +69,8 @@ public final class GboardJapaneseRomajiGlidePocTest {
         final List<String> sent = new ArrayList<String>();
         GboardJapaneseRomajiGlidePoc.Sender sender = new GboardJapaneseRomajiGlidePoc.Sender() {
             @Override
-            public void send(Object context, List<GboardRomajiReading> readings) {
-                sent.add(texts(readings));
+            public void send(GboardJapaneseRomajiGlidePoc.Stroke stroke) {
+                if (!stroke.readings.isEmpty()) sent.add(texts(stroke.readings));
             }
         };
         Assert.assertFalse(GboardJapaneseRomajiGlidePoc.handle(null, manager,
@@ -90,7 +90,7 @@ public final class GboardJapaneseRomajiGlidePocTest {
         manager.a = org.robolectric.RuntimeEnvironment.getApplication();
         GboardJapaneseRomajiGlidePoc.Sender sender = new GboardJapaneseRomajiGlidePoc.Sender() {
             @Override
-            public void send(Object context, List<GboardRomajiReading> readings) {
+            public void send(GboardJapaneseRomajiGlidePoc.Stroke stroke) {
             }
         };
         GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10044, layout()), sender);
@@ -123,8 +123,8 @@ public final class GboardJapaneseRomajiGlidePocTest {
         final List<String> sent = new ArrayList<String>();
         GboardJapaneseRomajiGlidePoc.Sender sender = new GboardJapaneseRomajiGlidePoc.Sender() {
             @Override
-            public void send(Object context, List<GboardRomajiReading> readings) {
-                sent.add(texts(readings));
+            public void send(GboardJapaneseRomajiGlidePoc.Stroke stroke) {
+                if (!stroke.readings.isEmpty()) sent.add(texts(stroke.readings));
             }
         };
         GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10044, sizedLayout()), sender);
@@ -155,8 +155,8 @@ public final class GboardJapaneseRomajiGlidePocTest {
         final List<String> sent = new ArrayList<String>();
         GboardJapaneseRomajiGlidePoc.Sender sender = new GboardJapaneseRomajiGlidePoc.Sender() {
             @Override
-            public void send(Object context, List<GboardRomajiReading> readings) {
-                sent.add(texts(readings));
+            public void send(GboardJapaneseRomajiGlidePoc.Stroke stroke) {
+                if (!stroke.readings.isEmpty()) sent.add(texts(stroke.readings));
             }
         };
         GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10044, sizedLayout()), sender);

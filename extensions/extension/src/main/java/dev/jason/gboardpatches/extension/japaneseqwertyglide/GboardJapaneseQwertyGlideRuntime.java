@@ -521,40 +521,104 @@ public final class GboardJapaneseQwertyGlideRuntime {
         }
     }
 
-    /** PoC: sends the decoded romaji to the IME as one PLAIN_TEXT event, after the stroke event returns. */
+    /** Longest wait for Gboard's English decoder before the Japanese readings go out alone. */
+    private static final long ENGLISH_DECODE_BUDGET_MS = 400;
+
+    /**
+     * PoC: decodes the kana-layout stroke with Gboard's English decoder as well, mixes its words into
+     * the Japanese readings and sends them to Mozc, after the stroke event returns.
+     */
     private static final GboardJapaneseRomajiGlidePoc.Sender ROMAJI_SENDER =
             new GboardJapaneseRomajiGlidePoc.Sender() {
                 @Override
-                public void send(final Object context, final List<GboardRomajiReading> readings) {
+                public void send(final GboardJapaneseRomajiGlidePoc.Stroke stroke) {
                     final long epoch = inputEpoch;
-                    MainThread.HANDLER.post(new Runnable() {
+                    final AtomicBoolean done = new AtomicBoolean();
+                    MainThread.HANDLER.postDelayed(new Runnable() {
                         @Override
                         public void run() {
-                            if (epoch != inputEpoch) {
-                                return;
+                            if (done.compareAndSet(false, true)) {
+                                GboardJapaneseRomajiGlidePoc.log("poc: english decode timed out");
+                                deliverReadings(stroke, epoch, stroke.readings);
                             }
-                            String path = "PLAIN_TEXT";
-                            try {
-                                if (GboardMozcComposition.send(GboardJapaneseRomajiGlidePoc.japaneseIme(), readings)) {
-                                    path = "UPDATE_COMPOSITION";
-                                } else {
-                                    sendPlainText(context, readings.get(0).text);
-                                }
-                            } catch (Throwable failure) {
-                                logFailure("poc: UPDATE_COMPOSITION failed, falling back to PLAIN_TEXT", failure);
-                                try {
-                                    sendPlainText(context, readings.get(0).text);
-                                } catch (Throwable fallback) {
-                                    logFailure("poc: romaji delivery failed", fallback);
-                                    return;
-                                }
-                            }
-                            Log.i(GboardJapaneseRomajiGlidePoc.TAG,
-                                    "poc: sent " + readings.size() + " readings via " + path);
                         }
-                    });
+                    }, ENGLISH_DECODE_BUDGET_MS);
+                    try {
+                        DECODE_EXECUTOR.submit(new Runnable() {
+                            @Override
+                            public void run() {
+                                final List<String> english = englishWords(stroke);
+                                MainThread.HANDLER.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (done.compareAndSet(false, true)) {
+                                            List<GboardRomajiReading> merged =
+                                                    GboardRomajiEnglishMerge.merge(stroke.readings, english);
+                                            GboardJapaneseRomajiGlidePoc.log("poc: english=" + english
+                                                    + " merged=" + merged);
+                                            deliverReadings(stroke, epoch, merged);
+                                        }
+                                    }
+                                });
+                            }
+                        });
+                    } catch (RuntimeException busy) {
+                        GboardJapaneseRomajiGlidePoc.log("poc: english decoder busy: " + busy);
+                        if (done.compareAndSet(false, true)) {
+                            deliverReadings(stroke, epoch, stroke.readings);
+                        }
+                    }
                 }
             };
+
+    /** Gboard's English (Delight5) words for a kana-layout stroke; empty when it cannot decode it. */
+    private static List<String> englishWords(GboardJapaneseRomajiGlidePoc.Stroke stroke) {
+        try {
+            if (stroke.layout == null || stroke.touch == null) {
+                return Collections.<String>emptyList();
+            }
+            Object context = field(stroke.manager, "a");
+            if (!(context instanceof Context)) {
+                return Collections.<String>emptyList();
+            }
+            Context application = ((Context) context).getApplicationContext();
+            if (application == null) {
+                application = (Context) context;
+            }
+            ClassLoader loader = stroke.context.getClass().getClassLoader();
+            Object snapshot = GboardJapaneseQwertyGlideDecoder.snapshot(loader, application);
+            Object diff = GboardJapaneseQwertyGlideDecoder.decodeWithFallback(loader, application, snapshot,
+                    stroke.layout, stroke.touch, REQUEST_IDS.incrementAndGet());
+            return previewWords(diff);
+        } catch (Throwable failure) {
+            logFailure("poc: english decode failed", failure);
+            return Collections.<String>emptyList();
+        }
+    }
+
+    private static void deliverReadings(GboardJapaneseRomajiGlidePoc.Stroke stroke, long epoch,
+            List<GboardRomajiReading> readings) {
+        if (epoch != inputEpoch || readings.isEmpty()) {
+            return;
+        }
+        String path = "PLAIN_TEXT";
+        try {
+            if (GboardMozcComposition.send(GboardJapaneseRomajiGlidePoc.japaneseIme(), readings)) {
+                path = "UPDATE_COMPOSITION";
+            } else {
+                sendPlainText(stroke.context, readings.get(0).text);
+            }
+        } catch (Throwable failure) {
+            logFailure("poc: UPDATE_COMPOSITION failed, falling back to PLAIN_TEXT", failure);
+            try {
+                sendPlainText(stroke.context, readings.get(0).text);
+            } catch (Throwable fallback) {
+                logFailure("poc: romaji delivery failed", fallback);
+                return;
+            }
+        }
+        GboardJapaneseRomajiGlidePoc.log("poc: sent " + readings.size() + " readings via " + path);
+    }
 
     private static void sendPlainText(Object context, String text) throws ReflectiveOperationException {
         ClassLoader loader = context.getClass().getClassLoader();

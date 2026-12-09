@@ -45,8 +45,25 @@ final class GboardJapaneseRomajiGlidePoc {
     private static int failureLogs;
 
     interface Sender {
-        /** readings: hiragana, best first, never empty. */
-        void send(Object context, List<GboardRomajiReading> readings) throws Exception;
+        void send(Stroke stroke) throws Exception;
+    }
+
+    /** One final kana-layout glide: the Japanese readings plus what an English decoder needs. */
+    static final class Stroke {
+        final Object context;
+        final Object manager;
+        final Object layout;
+        final Object touch;
+        /** Hiragana readings, best first; empty when neither decoder found a reading. */
+        final List<GboardRomajiReading> readings;
+
+        Stroke(Object context, Object manager, Object layout, Object touch, List<GboardRomajiReading> readings) {
+            this.context = context;
+            this.manager = manager;
+            this.layout = layout;
+            this.touch = touch;
+            this.readings = readings;
+        }
     }
 
     private static volatile java.lang.ref.WeakReference<Object> imeReference;
@@ -174,9 +191,8 @@ final class GboardJapaneseRomajiGlidePoc {
                     readings = Collections.singletonList(new GboardRomajiReading(hiragana, 0));
                 }
             }
-            if (readings != null && !readings.isEmpty()) {
-                sender.send(context, readings);
-            }
+            sender.send(new Stroke(context, manager, layout, touch,
+                    readings == null ? Collections.<GboardRomajiReading>emptyList() : readings));
             copyReportOnce(manager);
             return true;
         } catch (Throwable failure) {
@@ -655,6 +671,11 @@ final class GboardJapaneseRomajiGlidePoc {
 
     static String reportForTest() {
         return REPORT.toString();
+    }
+
+    /** Logs to logcat and to the diagnostic report. */
+    static void log(String text) {
+        logChunks(text);
     }
 
     private static void logChunks(String text) {
