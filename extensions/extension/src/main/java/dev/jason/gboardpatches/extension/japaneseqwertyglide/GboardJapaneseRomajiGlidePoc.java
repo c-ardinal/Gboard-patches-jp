@@ -3,6 +3,9 @@ package dev.jason.gboardpatches.extension.japaneseqwertyglide;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 
 import java.lang.reflect.Array;
@@ -15,6 +18,11 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /**
  * PoC: romaji glide on the Japanese QWERTY kana layout without the stock Delight5 decoder.
@@ -46,6 +54,44 @@ final class GboardJapaneseRomajiGlidePoc {
 
     interface Sender {
         void send(Stroke stroke) throws Exception;
+
+        /** Shows readings in the candidate strip while the glide is still in progress. */
+        void preview(Object manager, List<String> readings) throws Exception;
+
+        /** Removes a preview shown by {@link #preview}; a no-op when none is visible. */
+        void clearPreview(Object manager) throws Exception;
+    }
+
+    static final int PREVIEW_SIZE = 3;
+    static final long PREVIEW_INTERVAL_MS = 120;
+    private static final Object BACKEND_LOCK = new Object();
+    private static Executor previewWorker = newPreviewWorker();
+    private static Executor mainThread = newMainThread();
+    private static boolean gliding;
+    private static boolean previewBusy;
+    private static long previewGeneration;
+    private static long lastPreviewMs = Long.MIN_VALUE / 2;
+
+    private static Executor newMainThread() {
+        final Handler handler = new Handler(Looper.getMainLooper());
+        return new Executor() {
+            @Override
+            public void execute(Runnable task) {
+                handler.post(task);
+            }
+        };
+    }
+
+    private static Executor newPreviewWorker() {
+        return new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<Runnable>(1),
+                new ThreadFactory() {
+                    @Override
+                    public Thread newThread(Runnable task) {
+                        Thread worker = new Thread(task, "GboardJaRomajiPreview");
+                        worker.setDaemon(true);
+                        return worker;
+                    }
+                }, new ThreadPoolExecutor.DiscardPolicy());
     }
 
     /** One final kana-layout glide: the Japanese readings plus what an English decoder needs. */
@@ -169,10 +215,19 @@ final class GboardJapaneseRomajiGlidePoc {
             gesture = code == GESTURE_IN_PROGRESS || code == GESTURE_FINAL;
             if (!gesture) {
                 dumpKeyAction(action);
+                endGlide(manager, sender);
+                return false;
             }
-            if (code != GESTURE_FINAL) {
-                return gesture;
+            if (code == GESTURE_IN_PROGRESS) {
+                if (!gliding) {
+                    gliding = true;
+                    previewGeneration++;
+                    lastPreviewMs = Long.MIN_VALUE / 2;
+                }
+                submitPreview(manager, field(action, "e"), sender);
+                return true;
             }
+            endGlide(manager, sender);
             Object touch = field(action, "e");
             Object layout;
             GboardRomajiGlideGeometry geometry;
@@ -203,9 +258,17 @@ final class GboardJapaneseRomajiGlidePoc {
 
     /** Decodes with sumire-glide when it is loaded; null falls back to the naive decoder. */
     static List<GboardRomajiReading> decodeWithBackend(GboardRomajiGlideGeometry geometry, Object touch) {
+        return decodeWithBackend(geometry, touch, true);
+    }
+
+    private static List<GboardRomajiReading> decodeWithBackend(GboardRomajiGlideGeometry geometry, Object touch,
+            boolean verbose) {
         GboardRomajiGlideBackend current = backend;
         if (current == null || geometry == null || touch == null) {
-            logChunks("poc: sumire unavailable (engine=" + (current != null) + ", geometry=" + (geometry != null) + ")");
+            if (verbose) {
+                logChunks("poc: sumire unavailable (engine=" + (current != null)
+                        + ", geometry=" + (geometry != null) + ")");
+            }
             return null;
         }
         try {
@@ -213,18 +276,81 @@ final class GboardJapaneseRomajiGlidePoc {
             if (points.size() < 2) {
                 return null;
             }
-            if (appliedGeometry != geometry) {
-                current.setLayout(geometry.coords, geometry.mask);
-                appliedGeometry = geometry;
-            }
             long started = System.nanoTime();
-            List<GboardRomajiReading> readings = current.decode(geometry.pack(points));
-            logChunks("poc: sumire readings=" + readings + " points=" + points.size()
-                    + " micros=" + (System.nanoTime() - started) / 1000);
+            List<GboardRomajiReading> readings;
+            // The native engine is not thread-safe: previews decode on a worker, finals on the main thread.
+            synchronized (BACKEND_LOCK) {
+                if (appliedGeometry != geometry) {
+                    current.setLayout(geometry.coords, geometry.mask);
+                    appliedGeometry = geometry;
+                }
+                readings = current.decode(geometry.pack(points));
+            }
+            if (verbose) {
+                logChunks("poc: sumire readings=" + readings + " points=" + points.size()
+                        + " micros=" + (System.nanoTime() - started) / 1000);
+            }
             return readings.isEmpty() ? null : readings;
         } catch (Throwable failure) {
             logFailure("poc: sumire decode failed", failure);
             return null;
+        }
+    }
+
+    /** Decodes the stroke so far off the main thread, at most every {@value #PREVIEW_INTERVAL_MS} ms. */
+    private static void submitPreview(final Object manager, final Object touch, final Sender sender) {
+        long now = SystemClock.uptimeMillis();
+        final GboardRomajiGlideGeometry geometry;
+        synchronized (LAYOUTS) {
+            geometry = GEOMETRIES.get(manager);
+        }
+        if (previewBusy || touch == null || geometry == null || backend == null
+                || now - lastPreviewMs < PREVIEW_INTERVAL_MS) {
+            return;
+        }
+        previewBusy = true;
+        lastPreviewMs = now;
+        final long generation = previewGeneration;
+        previewWorker.execute(new Runnable() {
+            @Override
+            public void run() {
+                final List<GboardRomajiReading> readings = decodeWithBackend(geometry, touch, false);
+                mainThread.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        previewBusy = false;
+                        if (!gliding || generation != previewGeneration || readings == null) {
+                            return;
+                        }
+                        List<String> texts = new ArrayList<String>();
+                        for (GboardRomajiReading reading : readings) {
+                            texts.add(reading.text);
+                            if (texts.size() == PREVIEW_SIZE) {
+                                break;
+                            }
+                        }
+                        try {
+                            sender.preview(manager, texts);
+                        } catch (Throwable failure) {
+                            logFailure("poc: preview failed", failure);
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    /** Ends the current glide: stale preview results are dropped and a visible preview is removed. */
+    private static void endGlide(Object manager, Sender sender) {
+        boolean wasGliding = gliding;
+        gliding = false;
+        previewGeneration++;
+        if (wasGliding) {
+            try {
+                sender.clearPreview(manager);
+            } catch (Throwable failure) {
+                logFailure("poc: preview cleanup failed", failure);
+            }
         }
     }
 
@@ -714,7 +840,18 @@ final class GboardJapaneseRomajiGlidePoc {
         }
     }
 
+    static void setPreviewExecutorsForTest(Executor worker, Executor main) {
+        previewWorker = worker;
+        mainThread = main;
+    }
+
     static void resetForTest() {
+        previewWorker = newPreviewWorker();
+        mainThread = newMainThread();
+        gliding = false;
+        previewBusy = false;
+        previewGeneration++;
+        lastPreviewMs = Long.MIN_VALUE / 2;
         synchronized (LAYOUTS) {
             LAYOUTS.clear();
             GEOMETRIES.clear();

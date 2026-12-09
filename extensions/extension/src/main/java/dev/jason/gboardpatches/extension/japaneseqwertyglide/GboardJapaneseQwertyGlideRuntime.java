@@ -569,7 +569,31 @@ public final class GboardJapaneseQwertyGlideRuntime {
                         }
                     }
                 }
+
+                @Override
+                public void preview(Object manager, List<String> readings) throws ReflectiveOperationException {
+                    if (readings.isEmpty()) {
+                        return;
+                    }
+                    renderPreview(field(manager, "e"), readings);
+                    synchronized (ROMAJI_PREVIEWS) {
+                        ROMAJI_PREVIEWS.put(manager, Boolean.TRUE);
+                    }
+                }
+
+                @Override
+                public void clearPreview(Object manager) throws ReflectiveOperationException {
+                    synchronized (ROMAJI_PREVIEWS) {
+                        if (ROMAJI_PREVIEWS.remove(manager) == null) {
+                            return;
+                        }
+                    }
+                    renderPreview(field(manager, "e"), Collections.<String>emptyList());
+                }
             };
+
+    /** Kana managers whose candidate strip currently shows a romaji glide preview. */
+    private static final Map<Object, Boolean> ROMAJI_PREVIEWS = new WeakHashMap<Object, Boolean>();
 
     /** Gboard's English (Delight5) words for a kana-layout stroke; empty when it cannot decode it. */
     private static List<String> englishWords(GboardJapaneseRomajiGlidePoc.Stroke stroke) {
