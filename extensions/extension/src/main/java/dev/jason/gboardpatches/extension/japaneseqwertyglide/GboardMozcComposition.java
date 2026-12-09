@@ -13,13 +13,27 @@ import java.util.Map;
  * handwriting keyboard uses. Mozc replaces the composition with the first event and lists the
  * conversions of every event in its candidate bar, so the readings ranked 2..N stay selectable.
  *
- * <p>Obfuscated names are those of Gboard 18.5.4 (SimpleJapaneseIme: b = session executor,
- * d = renderer with the composing text, h = callback; Input = miq, SessionCommand = mji,
- * CompositionEvent = mjh).</p>
+ * <p>Obfuscated names are those of Gboard 18.8.3 (SimpleJapaneseIme: b = session executor imz,
+ * d = renderer ikp with the composing text, h = callback imv).</p>
  */
 final class GboardMozcComposition {
     static final int SEND_COMMAND = 5;
     static final int UPDATE_COMPOSITION = 26;
+
+    /** Mozc commands.Input. */
+    static final String INPUT = "mla";
+    /** Mozc commands.SessionCommand. */
+    static final String SESSION_COMMAND = "mlr";
+    /** Mozc commands.SessionCommand.CompositionEvent. */
+    static final String COMPOSITION_EVENT = "mlq";
+    /** GeneratedMessageLite, with the static mutableCopy(ProtobufList) E. */
+    static final String MESSAGE_LITE = "aaxe";
+    /** GeneratedMessageLite.newBuilder() on a default instance. */
+    static final String NEW_BUILDER = "n";
+    /** GeneratedMessageLite.Builder.copyOnWrite(). */
+    static final String COPY_ON_WRITE = "O";
+    /** GeneratedMessageLite.Builder.build(). */
+    static final String BUILD = "J";
 
     private GboardMozcComposition() {
     }
@@ -44,21 +58,21 @@ final class GboardMozcComposition {
         ClassLoader loader = ime.getClass().getClassLoader();
         List<Object> eventMessages = new ArrayList<Object>();
         for (Map.Entry<String, Double> entry : events.entrySet()) {
-            Object builder = newBuilder(Class.forName("mjh", false, loader));
+            Object builder = newBuilder(Class.forName(COMPOSITION_EVENT, false, loader));
             Object event = mutable(builder);
             setField(event, "c", entry.getKey());
             setField(event, "d", entry.getValue());
             orHasBits(event, 1 | 2);
             eventMessages.add(build(builder));
         }
-        Object commandBuilder = newBuilder(Class.forName("mji", false, loader));
+        Object commandBuilder = newBuilder(Class.forName(SESSION_COMMAND, false, loader));
         Object command = mutable(commandBuilder);
         setField(command, "c", UPDATE_COMPOSITION);
         orHasBits(command, 1);
         addAll(command, "h", eventMessages, loader);
         Object builtCommand = build(commandBuilder);
 
-        Object inputBuilder = newBuilder(Class.forName("miq", false, loader));
+        Object inputBuilder = newBuilder(Class.forName(INPUT, false, loader));
         Object input = mutable(inputBuilder);
         setField(input, "c", SEND_COMMAND);
         setField(input, "f", builtCommand);
@@ -113,17 +127,17 @@ final class GboardMozcComposition {
     private static Object newBuilder(Class<?> messageType) throws ReflectiveOperationException {
         Field defaults = messageType.getDeclaredField("a");
         defaults.setAccessible(true);
-        return invoke(defaults.get(null), "l");
+        return invoke(defaults.get(null), NEW_BUILDER);
     }
 
     /** copyOnWrite, then the instance the builder writes into. */
     private static Object mutable(Object builder) throws ReflectiveOperationException {
-        invoke(builder, "t");
+        invoke(builder, COPY_ON_WRITE);
         return field(builder, "b");
     }
 
     private static Object build(Object builder) throws ReflectiveOperationException {
-        return invoke(builder, "o");
+        return invoke(builder, BUILD);
     }
 
     private static void orHasBits(Object message, int bits) throws ReflectiveOperationException {
@@ -136,7 +150,7 @@ final class GboardMozcComposition {
             throws ReflectiveOperationException {
         Object list = field(message, name);
         if (!Boolean.TRUE.equals(invoke(list, "c"))) {
-            Method copy = findStaticMethod(Class.forName("aaln", false, loader), "E", list.getClass());
+            Method copy = findStaticMethod(Class.forName(MESSAGE_LITE, false, loader), "E", list.getClass());
             list = copy.invoke(null, list);
             setField(message, name, list);
         }
