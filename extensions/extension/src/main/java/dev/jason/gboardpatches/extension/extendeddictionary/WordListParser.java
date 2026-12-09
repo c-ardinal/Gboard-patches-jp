@@ -121,10 +121,11 @@ final class WordListParser {
     static List<Row> parse(List<byte[]> documents, Limits limits,
             ExtendedDictionaryImporter.Progress progress) throws ParseException {
         List<Row> rows = new ArrayList<>();
-        BatchReader reader = new BatchReader(documents, limits, progress);
-        List<Row> batch;
-        while ((batch = reader.next(BATCH_ROWS)) != null) {
-            rows.addAll(batch);
+        try (BatchReader reader = new BatchReader(documents, limits, progress)) {
+            List<Row> batch;
+            while ((batch = reader.next(BATCH_ROWS)) != null) {
+                rows.addAll(batch);
+            }
         }
         return Collections.unmodifiableList(rows);
     }
@@ -135,11 +136,12 @@ final class WordListParser {
      */
     static int validate(List<byte[]> documents, Limits limits,
             ExtendedDictionaryImporter.Progress progress) throws ParseException {
-        BatchReader reader = new BatchReader(documents, limits, progress);
-        while (reader.skip(BATCH_ROWS) > 0) {
-            // Rows are counted by the reader; nothing is kept.
+        try (BatchReader reader = new BatchReader(documents, limits, progress)) {
+            while (reader.skip(BATCH_ROWS) > 0) {
+                // Rows are counted by the reader; nothing is kept.
+            }
+            return reader.rowCount();
         }
-        return reader.rowCount();
     }
 
     private static boolean isZip(byte[] data) {
@@ -151,7 +153,7 @@ final class WordListParser {
      * Streams the rows of one or more documents (each a text file or a ZIP of text entries)
      * in order. Each text entry has its own header and line numbers; the limits are shared.
      */
-    static final class BatchReader {
+    static final class BatchReader implements java.io.Closeable {
         private final List<byte[]> documents;
         private final Limits limits;
         private final ExtendedDictionaryImporter.Progress progress;
@@ -245,7 +247,7 @@ final class WordListParser {
                             return true;
                         }
                     }
-                    zip = null;
+                    closeZip();
                 }
                 if (raw != null) {
                     bytesBefore += documents.get(documentIndex).length;
@@ -271,6 +273,26 @@ final class WordListParser {
                     startEntry();
                     // A plain document is one entry: the next call moves past it.
                     return true;
+                }
+            }
+        }
+
+        /** Releases the inflater of the current ZIP, if any; safe to call more than once. */
+        @Override
+        public void close() {
+            closeZip();
+            entry = null;
+            done = true;
+        }
+
+        private void closeZip() {
+            ZipInputStream current = zip;
+            zip = null;
+            if (current != null) {
+                try {
+                    current.close();
+                } catch (IOException ignored) {
+                    // Only in-memory streams are involved; nothing is left to release.
                 }
             }
         }

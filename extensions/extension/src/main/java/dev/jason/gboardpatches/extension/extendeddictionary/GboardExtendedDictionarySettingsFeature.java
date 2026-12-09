@@ -392,11 +392,10 @@ public final class GboardExtendedDictionarySettingsFeature
         }
         try (ManagedEntryStore store = ManagedEntryStore.open(context)) {
             ExtendedDictionaryImporter.ImportResult result;
-            try {
+            try (WordListParser.BatchReader reader = new WordListParser.BatchReader(data,
+                    WordListParser.Limits.DEFAULT, null)) {
                 result = ExtendedDictionaryImporter.importBatches(gateway, store,
-                        new ExtendedDictionaryImporter.ReaderBatches(
-                                new WordListParser.BatchReader(data,
-                                        WordListParser.Limits.DEFAULT, null),
+                        new ExtendedDictionaryImporter.ReaderBatches(reader,
                                 WordListParser.BATCH_ROWS),
                         rowCount, progress, cancel);
             } catch (WordListParser.ParseException failure) {
