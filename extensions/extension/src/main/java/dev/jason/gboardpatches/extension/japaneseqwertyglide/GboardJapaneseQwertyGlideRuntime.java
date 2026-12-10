@@ -199,6 +199,7 @@ public final class GboardJapaneseQwertyGlideRuntime {
         inputEpoch++;
         GboardJapaneseQwertyGlideSpacing.reset();
         GboardRomajiCandidateRow.clear();
+        resetRomajiGlide();
         for (DecodeRequest request : PENDING.values()) {
             request.cancel();
         }
@@ -595,6 +596,20 @@ public final class GboardJapaneseQwertyGlideRuntime {
                 }
             };
 
+    /** Ends a kana glide and removes its preview when the input session changes. */
+    private static void resetRomajiGlide() {
+        List<Object> managers;
+        synchronized (ROMAJI_PREVIEWS) {
+            managers = new ArrayList<Object>(ROMAJI_PREVIEWS.keySet());
+        }
+        if (managers.isEmpty()) {
+            GboardJapaneseRomajiGlide.resetSession(null, null);
+        }
+        for (Object manager : managers) {
+            GboardJapaneseRomajiGlide.resetSession(manager, ROMAJI_SENDER);
+        }
+    }
+
     /** Kana managers whose candidate strip currently shows a romaji glide preview. */
     private static final Map<Object, Boolean> ROMAJI_PREVIEWS = new WeakHashMap<Object, Boolean>();
 
@@ -625,7 +640,7 @@ public final class GboardJapaneseQwertyGlideRuntime {
 
     private static void deliverReadings(GboardJapaneseRomajiGlide.Stroke stroke, long epoch,
             List<GboardRomajiReading> readings) {
-        if (epoch != inputEpoch || readings.isEmpty()) {
+        if (epoch != inputEpoch || readings.isEmpty() || !GboardJapaneseRomajiGlide.isCurrent(stroke)) {
             return;
         }
         // Kana goes in as PLAIN_TEXT so Mozc converts it exactly like typed input; UPDATE_COMPOSITION

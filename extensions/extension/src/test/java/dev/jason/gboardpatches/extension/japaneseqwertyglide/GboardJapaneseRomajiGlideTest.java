@@ -44,6 +44,37 @@ public final class GboardJapaneseRomajiGlideTest {
     }
 
     @Test
+    public void aKeyEventOrSessionChangeAfterTheStrokeMakesItsDeliveryStale() {
+        Object manager = new Object();
+        final List<GboardJapaneseRomajiGlide.Stroke> sent = new ArrayList<GboardJapaneseRomajiGlide.Stroke>();
+        GboardJapaneseRomajiGlide.Sender sender = new GboardJapaneseRomajiGlide.Sender() {
+            @Override
+            public void send(GboardJapaneseRomajiGlide.Stroke stroke) {
+                sent.add(stroke);
+            }
+
+            @Override
+            public void preview(Object manager, List<String> readings) {
+            }
+
+            @Override
+            public void clearPreview(Object manager) {
+            }
+        };
+        GboardJapaneseRomajiGlide.handle(null, manager, new FakeEvent(-10044, layout()), sender);
+        GboardJapaneseRomajiGlide.handle(null, manager, new FakeEvent(-10029, stroke('s', 'u')), sender);
+        Assert.assertTrue(GboardJapaneseRomajiGlide.isCurrent(sent.get(0)));
+        GboardJapaneseRomajiGlide.handle(null, manager, new FakeEvent('a', null), sender);
+        Assert.assertFalse(GboardJapaneseRomajiGlide.isCurrent(sent.get(0)));
+
+        GboardJapaneseRomajiGlide.handle(null, manager, new FakeEvent(-10029, stroke('s', 'u')), sender);
+        Assert.assertTrue(GboardJapaneseRomajiGlide.isCurrent(sent.get(1)));
+        GboardJapaneseRomajiGlide.resetSession(null, null);
+        Assert.assertFalse(GboardJapaneseRomajiGlide.isCurrent(sent.get(1)));
+        Assert.assertFalse(GboardJapaneseRomajiGlide.isGliding());
+    }
+
+    @Test
     public void parallelFloatListsAreReadAsPoints() throws Exception {
         FakeParallelTouch touch = new FakeParallelTouch();
         touch.a = Arrays.asList(1f, 2f, 3f);

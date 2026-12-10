@@ -55,6 +55,8 @@ final class GboardJapaneseRomajiGlide {
     private static Executor previewWorker = newPreviewWorker();
     private static Executor mainThread = newMainThread();
     private static boolean gliding;
+    /** Bumped by every key event and input-session change of the kana layout (main thread). */
+    private static volatile long editVersion;
     private static boolean previewBusy;
     private static long previewGeneration;
     private static long lastPreviewMs = Long.MIN_VALUE / 2;
@@ -92,6 +94,8 @@ final class GboardJapaneseRomajiGlide {
         /** Letters of the keys nearest to the first and last touch point (empty when unknown). */
         final String startKeys;
         final String endKeys;
+        /** {@link #editVersion()} when the stroke ended; a later edit makes its delivery stale. */
+        final long editVersion = GboardJapaneseRomajiGlide.editVersion;
 
         Stroke(Object context, Object manager, Object layout, Object touch, List<GboardRomajiReading> readings) {
             this(context, manager, layout, touch, readings, "", "");
@@ -215,6 +219,7 @@ final class GboardJapaneseRomajiGlide {
             }
             gesture = code == GESTURE_IN_PROGRESS || code == GESTURE_FINAL;
             if (!gesture) {
+                editVersion++;
                 endGlide(manager, sender);
                 return false;
             }
@@ -341,6 +346,25 @@ final class GboardJapaneseRomajiGlide {
     }
 
     /** Ends the current glide: stale preview results are dropped and a visible preview is removed. */
+    /** False once a key was typed or the input session changed after the stroke ended. */
+    static boolean isCurrent(Stroke stroke) {
+        return stroke != null && stroke.editVersion == editVersion;
+    }
+
+    /**
+     * Input-session change: ends any glide, drops pending deliveries and previews, and removes a
+     * visible preview through {@code sender}.
+     */
+    static void resetSession(Object manager, Sender sender) {
+        editVersion++;
+        if (manager != null && sender != null) {
+            endGlide(manager, sender);
+        } else {
+            gliding = false;
+            previewGeneration++;
+        }
+    }
+
     private static void endGlide(Object manager, Sender sender) {
         boolean wasGliding = gliding;
         gliding = false;
