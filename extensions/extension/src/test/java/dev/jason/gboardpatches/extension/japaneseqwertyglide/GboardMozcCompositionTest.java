@@ -37,6 +37,15 @@ public final class GboardMozcCompositionTest {
     }
 
     @Test
+    public void latinMeansAsciiLettersOnly() {
+        Assert.assertTrue(GboardMozcComposition.isLatin("glide"));
+        Assert.assertTrue(GboardMozcComposition.isLatin("don't"));
+        Assert.assertFalse(GboardMozcComposition.isLatin("きょう"));
+        Assert.assertFalse(GboardMozcComposition.isLatin("ｇｌｉｄｅ"));
+        Assert.assertFalse(GboardMozcComposition.isLatin(""));
+    }
+
+    @Test
     public void sumireRowsAreParsed() {
         GboardRomajiReading reading = GboardSumireGlideNative.parse("あした\t-2.5");
         Assert.assertEquals("あした", reading.text);

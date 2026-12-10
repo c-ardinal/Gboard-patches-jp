@@ -114,6 +114,20 @@ final class GboardMozcComposition {
         return weights;
     }
 
+    /** True for a non-empty ASCII-letter word, such as an English glide result. */
+    static boolean isLatin(String text) {
+        if (text == null || text.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < text.length(); i++) {
+            char value = text.charAt(i);
+            if (!((value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z') || value == '\'' || value == '-')) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Hiragana, the long vowel mark and Latin letters (English glide words) can be prefixed safely. */
     static boolean isComposable(String text) {
         for (int i = 0; i < text.length(); i++) {

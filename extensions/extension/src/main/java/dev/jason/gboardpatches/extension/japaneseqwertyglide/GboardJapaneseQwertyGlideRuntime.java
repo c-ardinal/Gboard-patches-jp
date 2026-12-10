@@ -627,12 +627,17 @@ public final class GboardJapaneseQwertyGlideRuntime {
         if (epoch != inputEpoch || readings.isEmpty()) {
             return;
         }
+        // Kana goes in as PLAIN_TEXT so Mozc converts it exactly like typed input; UPDATE_COMPOSITION
+        // switches Mozc to its handwriting conversion, which drops common candidates (きょう -> 今日).
+        // English goes in as one UPDATE_COMPOSITION event, since PLAIN_TEXT letters turn full-width.
+        GboardRomajiReading top = readings.get(0);
         String path = "PLAIN_TEXT";
         try {
-            if (GboardMozcComposition.send(GboardJapaneseRomajiGlidePoc.japaneseIme(), readings)) {
+            if (GboardMozcComposition.isLatin(top.text) && GboardMozcComposition.send(
+                    GboardJapaneseRomajiGlidePoc.japaneseIme(), Collections.singletonList(top))) {
                 path = "UPDATE_COMPOSITION";
             } else {
-                sendPlainText(stroke.context, readings.get(0).text);
+                sendPlainText(stroke.context, top.text);
             }
         } catch (Throwable failure) {
             logFailure("poc: UPDATE_COMPOSITION failed, falling back to PLAIN_TEXT", failure);
@@ -643,7 +648,7 @@ public final class GboardJapaneseQwertyGlideRuntime {
                 return;
             }
         }
-        GboardJapaneseRomajiGlidePoc.log("poc: sent " + readings.size() + " readings via " + path);
+        GboardJapaneseRomajiGlidePoc.log("poc: sent " + top.text + " via " + path + ", alternatives=" + readings);
     }
 
     private static void sendPlainText(Object context, String text) throws ReflectiveOperationException {
