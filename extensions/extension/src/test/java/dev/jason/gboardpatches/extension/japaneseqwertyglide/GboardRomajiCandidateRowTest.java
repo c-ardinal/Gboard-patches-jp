@@ -39,6 +39,19 @@ public final class GboardRomajiCandidateRowTest {
     }
 
     @Test
+    public void malformedAndFarBehindKanaReadingsAreDropped() {
+        List<GboardRomajiReading> readings = Arrays.asList(
+                new GboardRomajiReading("きょう", -1),
+                new GboardRomajiReading("ょう", -1.5),
+                new GboardRomajiReading("ーきょ", -2),
+                new GboardRomajiReading("きよう", -3),
+                new GboardRomajiReading("きょうう", -1 - GboardRomajiCandidateRow.MAX_SCORE_GAP - 0.1),
+                new GboardRomajiReading("lupus", -100));
+        Assert.assertEquals(Arrays.asList("きよう", "lupus"),
+                texts(GboardRomajiCandidateRow.alternatives("", readings, "きょう")));
+    }
+
+    @Test
     public void alternativesAreCapped() {
         List<GboardRomajiReading> many = new ArrayList<GboardRomajiReading>();
         for (int i = 0; i < 10; i++) {

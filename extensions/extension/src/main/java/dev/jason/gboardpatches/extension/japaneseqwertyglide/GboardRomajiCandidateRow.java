@@ -22,6 +22,13 @@ public final class GboardRomajiCandidateRow {
     static final int MAX_ALTERNATIVES = 4;
     /** Shown before a glide alternative so it stands apart from Mozc's own candidates. */
     static final String MARKER = "\u25b7";
+    /**
+     * Kana readings scoring this far below the best kana reading (Sumire's CTC + LM log score) are
+     * dropped; English words carry synthetic scores and are kept.
+     */
+    static final double MAX_SCORE_GAP = 6.0;
+    /** A reading cannot start with a small kana or the long vowel mark. */
+    private static final String INVALID_FIRST = "\u3041\u3043\u3045\u3047\u3049\u3063\u3083\u3085\u3087\u308e\u3095\u3096\u30fc";
     private static final String TAG = "GboardJaRomajiPoc";
 
     /** Replaces the composition with {@code prefix + reading}; implemented by the runtime. */
@@ -96,11 +103,18 @@ public final class GboardRomajiCandidateRow {
         if (!matches) {
             return Collections.emptyList();
         }
+        double bestKana = Double.NEGATIVE_INFINITY;
+        for (GboardRomajiReading reading : readings) {
+            if (reading != null && reading.text != null && !GboardMozcComposition.isLatin(reading.text)) {
+                bestKana = Math.max(bestKana, reading.score);
+            }
+        }
         Set<String> seen = new HashSet<String>();
         seen.add(current);
         List<GboardRomajiReading> result = new ArrayList<GboardRomajiReading>();
         for (GboardRomajiReading reading : readings) {
-            if (reading == null || reading.text == null || reading.text.isEmpty() || !seen.add(reading.text)) {
+            if (reading == null || reading.text == null || reading.text.isEmpty() || !isPlausible(reading, bestKana)
+                    || !seen.add(reading.text)) {
                 continue;
             }
             result.add(reading);
@@ -109,6 +123,18 @@ public final class GboardRomajiCandidateRow {
             }
         }
         return result;
+    }
+
+    /** English words always; kana readings when well-formed and close enough to the best one. */
+    static boolean isPlausible(GboardRomajiReading reading, double bestKana) {
+        if (GboardMozcComposition.isLatin(reading.text)) {
+            return true;
+        }
+        if (INVALID_FIRST.indexOf(reading.text.charAt(0)) >= 0) {
+            return false;
+        }
+        return Double.isNaN(reading.score) || Double.isInfinite(bestKana)
+                || reading.score >= bestKana - MAX_SCORE_GAP;
     }
 
     /**
