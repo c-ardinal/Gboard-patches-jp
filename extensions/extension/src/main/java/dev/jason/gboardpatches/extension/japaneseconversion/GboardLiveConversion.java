@@ -18,7 +18,8 @@ public final class GboardLiveConversion implements CandidateObserver {
     /** Candidates searched for a conversion of the whole reading; beyond this it is a guess. */
     private static final int SEARCH_LIMIT = 8;
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    /** Created on first use, so callers of {@link #readingOf} never touch the main looper. */
+    private Handler handler;
     /** Bumped on every change, so a delayed conversion that is no longer current does nothing. */
     private int generation;
     private Object ime;
@@ -87,6 +88,9 @@ public final class GboardLiveConversion implements CandidateObserver {
         candidateText = firstText;
         if (!LiveConversionPolicy.shouldConvert(composing, firstText)) {
             return;
+        }
+        if (handler == null) {
+            handler = new Handler(Looper.getMainLooper());
         }
         handler.postDelayed(new Convert(generation), settings.delayMs);
     }
