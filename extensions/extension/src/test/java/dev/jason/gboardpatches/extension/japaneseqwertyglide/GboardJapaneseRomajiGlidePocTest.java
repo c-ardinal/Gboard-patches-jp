@@ -212,6 +212,15 @@ public final class GboardJapaneseRomajiGlidePocTest {
     }
 
     @Test
+    public void endpointKeysAreTheLettersNearestToTheFirstAndLastPoint() {
+        String[] endpoints = GboardJapaneseRomajiGlidePoc.endpointKeys(layout(), stroke('s', 'u'));
+        Assert.assertEquals('s', endpoints[0].charAt(0));
+        Assert.assertEquals('u', endpoints[1].charAt(0));
+        Assert.assertEquals(GboardJapaneseRomajiGlidePoc.ENDPOINT_KEYS, endpoints[0].length());
+        Assert.assertArrayEquals(new String[] {"", ""}, GboardJapaneseRomajiGlidePoc.endpointKeys(null, null));
+    }
+
+    @Test
     public void backendWithoutReadingsFallsBackToTheNaiveDecoder() {
         GboardJapaneseRomajiGlidePoc.setBackendForTest(new GboardRomajiGlideBackend() {
             @Override

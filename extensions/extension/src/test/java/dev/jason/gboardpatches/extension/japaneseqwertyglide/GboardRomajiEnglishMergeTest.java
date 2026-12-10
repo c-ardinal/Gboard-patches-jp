@@ -36,6 +36,20 @@ public final class GboardRomajiEnglishMergeTest {
     }
 
     @Test
+    public void englishWordLeadsOnlyWhenItStartsAndEndsOnTheStrokeEndpoints() {
+        List<GboardRomajiReading> japanese = Arrays.asList(
+                new GboardRomajiReading("だいじょうぶ", -1), new GboardRomajiReading("だいじょぶ", -2));
+        Assert.assertEquals(Arrays.asList("だいじょうぶ", "だいじょぶ", "fashionista"),
+                texts(GboardRomajiEnglishMerge.merge(japanese, Arrays.asList("fashionista"), "ds", "uy")));
+        Assert.assertEquals(Arrays.asList("glide", "まけ", "まえ"),
+                texts(GboardRomajiEnglishMerge.merge(JAPANESE, Arrays.asList("glide"), "gh", "ew")));
+        Assert.assertEquals(Arrays.asList("まけ", "まえ", "lupus"),
+                texts(GboardRomajiEnglishMerge.merge(JAPANESE, Arrays.asList("lupus"), "kj", "uy")));
+        Assert.assertTrue(GboardRomajiEnglishMerge.matchesEndpoints("Glide", "gf", "er"));
+        Assert.assertFalse(GboardRomajiEnglishMerge.matchesEndpoints("glide", "fd", "er"));
+    }
+
+    @Test
     public void romajiDetectionFollowsTheKanaTable() {
         Assert.assertTrue(GboardRomajiEnglishMerge.isRomaji("make"));
         Assert.assertTrue(GboardRomajiEnglishMerge.isRomaji("home"));

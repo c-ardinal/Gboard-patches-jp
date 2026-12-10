@@ -102,13 +102,23 @@ final class GboardJapaneseRomajiGlidePoc {
         final Object touch;
         /** Hiragana readings, best first; empty when neither decoder found a reading. */
         final List<GboardRomajiReading> readings;
+        /** Letters of the keys nearest to the first and last touch point (empty when unknown). */
+        final String startKeys;
+        final String endKeys;
 
         Stroke(Object context, Object manager, Object layout, Object touch, List<GboardRomajiReading> readings) {
+            this(context, manager, layout, touch, readings, "", "");
+        }
+
+        Stroke(Object context, Object manager, Object layout, Object touch, List<GboardRomajiReading> readings,
+                String startKeys, String endKeys) {
             this.context = context;
             this.manager = manager;
             this.layout = layout;
             this.touch = touch;
             this.readings = readings;
+            this.startKeys = startKeys;
+            this.endKeys = endKeys;
         }
     }
 
@@ -246,8 +256,10 @@ final class GboardJapaneseRomajiGlidePoc {
                     readings = Collections.singletonList(new GboardRomajiReading(hiragana, 0));
                 }
             }
+            String[] endpoints = endpointKeys(layout, touch);
             sender.send(new Stroke(context, manager, layout, touch,
-                    readings == null ? Collections.<GboardRomajiReading>emptyList() : readings));
+                    readings == null ? Collections.<GboardRomajiReading>emptyList() : readings,
+                    endpoints[0], endpoints[1]));
             copyReportOnce(manager);
             return true;
         } catch (Throwable failure) {
@@ -485,6 +497,42 @@ final class GboardJapaneseRomajiGlidePoc {
         }
         double cos = Math.max(-1, Math.min(1, (ax * bx + ay * by) / lengths));
         return Math.toDegrees(Math.acos(cos));
+    }
+
+    static final int ENDPOINT_KEYS = 2;
+
+    /** The {@value #ENDPOINT_KEYS} letters nearest to the first and to the last touch point. */
+    static String[] endpointKeys(Object layout, Object touch) {
+        try {
+            if (layout == null || touch == null) {
+                return new String[] {"", ""};
+            }
+            List<Point> points = extractPoints(touch);
+            List<KeyCenter> keys = keyCenters(layout, false);
+            if (points.isEmpty() || keys.isEmpty()) {
+                return new String[] {"", ""};
+            }
+            return new String[] {nearestLetters(points.get(0), keys), nearestLetters(points.get(points.size() - 1), keys)};
+        } catch (Throwable failure) {
+            logFailure("poc: endpoint keys unavailable", failure);
+            return new String[] {"", ""};
+        }
+    }
+
+    private static String nearestLetters(final Point point, List<KeyCenter> keys) {
+        List<KeyCenter> sorted = new ArrayList<KeyCenter>(keys);
+        Collections.sort(sorted, new Comparator<KeyCenter>() {
+            @Override
+            public int compare(KeyCenter left, KeyCenter right) {
+                return Double.compare(Math.hypot(point.x - left.x, point.y - left.y),
+                        Math.hypot(point.x - right.x, point.y - right.y));
+            }
+        });
+        StringBuilder letters = new StringBuilder();
+        for (int index = 0; index < sorted.size() && index < ENDPOINT_KEYS; index++) {
+            letters.append(sorted.get(index).letter);
+        }
+        return letters.toString();
     }
 
     private static KeyCenter nearest(Point point, List<KeyCenter> keys) {

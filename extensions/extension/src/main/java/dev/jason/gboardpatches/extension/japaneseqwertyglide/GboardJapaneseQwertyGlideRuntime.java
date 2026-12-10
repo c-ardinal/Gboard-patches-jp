@@ -553,8 +553,10 @@ public final class GboardJapaneseQwertyGlideRuntime {
                                     public void run() {
                                         if (done.compareAndSet(false, true)) {
                                             List<GboardRomajiReading> merged =
-                                                    GboardRomajiEnglishMerge.merge(stroke.readings, english);
+                                                    GboardRomajiEnglishMerge.merge(
+                                                            stroke.readings, english, stroke.startKeys, stroke.endKeys);
                                             GboardJapaneseRomajiGlidePoc.log("poc: english=" + english
+                                                    + " ends=" + stroke.startKeys + "/" + stroke.endKeys
                                                     + " merged=" + merged);
                                             deliverReadings(stroke, epoch, merged);
                                         }

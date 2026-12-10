@@ -9,9 +9,11 @@ import java.util.Set;
 /**
  * Mixes Gboard's English glide words into the Japanese romaji readings of one kana-layout glide.
  *
- * <p>The two decoders' scores are not comparable, so the order follows the spelling: an English
- * word that cannot be read as romaji ("glide", "keyboard") cannot be a Japanese intent and leads;
- * one that can ("make", "home") follows the Japanese readings as an alternative.</p>
+ * <p>The two decoders' scores are not comparable, so the order follows the spelling and the stroke:
+ * an English word leads only when it cannot be read as romaji ("glide", "keyboard") and starts and
+ * ends on the keys where the glide started and ended. Gboard's English decoder always answers with
+ * some word, so a mismatched one ("fashionista" for a だいじょうぶ glide) stays an alternative after
+ * the Japanese readings, as do romaji-readable words ("make", "home").</p>
  */
 final class GboardRomajiEnglishMerge {
     static final int MAX_ENGLISH = 2;
@@ -21,6 +23,12 @@ final class GboardRomajiEnglishMerge {
     }
 
     static List<GboardRomajiReading> merge(List<GboardRomajiReading> japanese, List<String> english) {
+        return merge(japanese, english, "", "");
+    }
+
+    /** startKeys / endKeys: letters near the glide's first and last point; empty skips that check. */
+    static List<GboardRomajiReading> merge(List<GboardRomajiReading> japanese, List<String> english,
+            String startKeys, String endKeys) {
         List<String> words = englishWords(english, japanese);
         List<GboardRomajiReading> merged = new ArrayList<GboardRomajiReading>();
         if (japanese.isEmpty()) {
@@ -34,7 +42,7 @@ final class GboardRomajiEnglishMerge {
         double best = japanese.get(0).score;
         double worst = japanese.get(japanese.size() - 1).score;
         int index = 0;
-        if (!words.isEmpty() && !isRomaji(words.get(0))) {
+        if (!words.isEmpty() && !isRomaji(words.get(0)) && matchesEndpoints(words.get(0), startKeys, endKeys)) {
             merged.add(new GboardRomajiReading(words.get(0), best + STEP));
             index = 1;
         }
@@ -45,6 +53,12 @@ final class GboardRomajiEnglishMerge {
             score -= STEP;
         }
         return merged;
+    }
+
+    static boolean matchesEndpoints(String word, String startKeys, String endKeys) {
+        String lower = word.toLowerCase(Locale.ROOT);
+        return (startKeys.isEmpty() || startKeys.indexOf(lower.charAt(0)) >= 0)
+                && (endKeys.isEmpty() || endKeys.indexOf(lower.charAt(lower.length() - 1)) >= 0);
     }
 
     /** True when every letter of the word converts to kana, e.g. "make" (まけ) but not "glide". */
