@@ -1,0 +1,203 @@
+package dev.jason.gboardpatches.extension.japaneseqwertyglide;
+
+import android.util.Log;
+
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * PoC: puts the romaji glide readings ranked 2..N (and mixed English words) into the kana keyboard's
+ * candidate row, right after Mozc's first candidate, and swaps the composition when one is tapped.
+ *
+ * <p>The row is shown only while the composing text is exactly {@code prefix + one of the readings},
+ * so typing, deleting or committing hides it without extra bookkeeping. Obfuscated names are those of
+ * Gboard 18.8.3: candidate ozm (a = text, m = IME data), builder ozj.</p>
+ */
+public final class GboardRomajiCandidateRow {
+    static final int MAX_ALTERNATIVES = 4;
+    private static final String TAG = "GboardJaRomajiPoc";
+
+    /** Replaces the composition with {@code prefix + reading}; implemented by the runtime. */
+    interface Delivery {
+        void replace(Object ime, Object context, String prefix, GboardRomajiReading reading) throws Exception;
+    }
+
+    /** The ozm.m value of a candidate inserted by this class. */
+    static final class Alternative {
+        final GboardRomajiReading reading;
+
+        Alternative(GboardRomajiReading reading) {
+            this.reading = reading;
+        }
+
+        @Override
+        public String toString() {
+            return "romaji-glide:" + reading.text;
+        }
+    }
+
+    private static final class State {
+        final String prefix;
+        final List<GboardRomajiReading> readings;
+        final WeakReference<Object> context;
+        final Delivery delivery;
+
+        State(String prefix, List<GboardRomajiReading> readings, Object context, Delivery delivery) {
+            this.prefix = prefix;
+            this.readings = readings;
+            this.context = new WeakReference<Object>(context);
+            this.delivery = delivery;
+        }
+    }
+
+    private static volatile State state;
+
+    private GboardRomajiCandidateRow() {
+    }
+
+    /** Remembers the readings of the latest glide; {@code prefix} is the composition before it. */
+    static void remember(String prefix, List<GboardRomajiReading> readings, Object context, Delivery delivery) {
+        if (readings == null || readings.size() < 2 || delivery == null) {
+            state = null;
+            return;
+        }
+        state = new State(prefix == null ? "" : prefix,
+                Collections.unmodifiableList(new ArrayList<GboardRomajiReading>(readings)), context, delivery);
+    }
+
+    static void clear() {
+        state = null;
+    }
+
+    /**
+     * The readings to offer while {@code composing} is {@code prefix + reading}: every other distinct
+     * reading, in rank order, at most {@link #MAX_ALTERNATIVES}. Empty when the composition differs.
+     */
+    static List<GboardRomajiReading> alternatives(String prefix, List<GboardRomajiReading> readings,
+            String composing) {
+        if (composing == null || readings == null || !composing.startsWith(prefix)) {
+            return Collections.emptyList();
+        }
+        String current = composing.substring(prefix.length());
+        boolean matches = false;
+        for (GboardRomajiReading reading : readings) {
+            if (reading != null && current.equals(reading.text)) {
+                matches = true;
+                break;
+            }
+        }
+        if (!matches) {
+            return Collections.emptyList();
+        }
+        Set<String> seen = new HashSet<String>();
+        seen.add(current);
+        List<GboardRomajiReading> result = new ArrayList<GboardRomajiReading>();
+        for (GboardRomajiReading reading : readings) {
+            if (reading == null || reading.text == null || reading.text.isEmpty() || !seen.add(reading.text)) {
+                continue;
+            }
+            result.add(reading);
+            if (result.size() == MAX_ALTERNATIVES) {
+                break;
+            }
+        }
+        return result;
+    }
+
+    /**
+     * JapanesePrimeKeyboard.c(List, ozm, Z) entry hook: returns the candidate list to render, with the
+     * glide alternatives inserted after the first candidate when they apply.
+     */
+    public static Object augmentCandidates(Object keyboard, Object candidates) {
+        try {
+            State current = state;
+            if (current == null || keyboard == null || !(candidates instanceof List)
+                    || ((List<?>) candidates).isEmpty() || GboardJapaneseRomajiGlidePoc.isGliding()) {
+                return candidates;
+            }
+            List<?> list = (List<?>) candidates;
+            String composing = GboardMozcComposition.composing(GboardJapaneseRomajiGlidePoc.japaneseIme());
+            List<GboardRomajiReading> alternatives = alternatives(current.prefix, current.readings, composing);
+            if (alternatives.isEmpty()) {
+                return candidates;
+            }
+            Set<String> shown = new HashSet<String>();
+            for (Object candidate : list) {
+                if (candidate == null || field(candidate, "m") instanceof Alternative) {
+                    return candidates;
+                }
+                Object text = field(candidate, "a");
+                if (text != null) {
+                    shown.add(text.toString());
+                }
+            }
+            ClassLoader loader = keyboard.getClass().getClassLoader();
+            Class<?> builderType = Class.forName("ozj", false, loader);
+            List<Object> augmented = new ArrayList<Object>(list);
+            int index = 1;
+            for (GboardRomajiReading reading : alternatives) {
+                String text = current.prefix + reading.text;
+                if (!shown.add(text)) {
+                    continue;
+                }
+                Object builder = builderType.getConstructor().newInstance();
+                builderType.getField("a").set(builder, text);
+                builderType.getField("m").set(builder, new Alternative(reading));
+                augmented.add(index++, builderType.getMethod("a").invoke(builder));
+            }
+            return augmented;
+        } catch (Throwable failure) {
+            Log.w(TAG, "poc: candidate row failed", failure);
+            return candidates;
+        }
+    }
+
+    /**
+     * SimpleJapaneseIme.t(ozm, Z) entry hook: true when the candidate is a glide alternative, which
+     * this method then applies; false lets the stock Mozc selection run.
+     */
+    public static boolean selectCandidate(Object ime, Object candidate, boolean commit) {
+        Object data;
+        try {
+            data = candidate == null ? null : field(candidate, "m");
+        } catch (Throwable failure) {
+            return false;
+        }
+        if (!(data instanceof Alternative)) {
+            return false;
+        }
+        if (!commit) {
+            return true;
+        }
+        State current = state;
+        if (current == null) {
+            return true;
+        }
+        GboardRomajiReading reading = ((Alternative) data).reading;
+        try {
+            current.delivery.replace(ime, current.context.get(), current.prefix, reading);
+            GboardJapaneseRomajiGlidePoc.log("poc: picked " + reading.text + " from the candidate row");
+        } catch (Throwable failure) {
+            Log.w(TAG, "poc: candidate row selection failed", failure);
+        }
+        return true;
+    }
+
+    private static Object field(Object target, String name) throws ReflectiveOperationException {
+        for (Class<?> type = target.getClass(); type != null; type = type.getSuperclass()) {
+            try {
+                Field field = type.getDeclaredField(name);
+                field.setAccessible(true);
+                return field.get(target);
+            } catch (NoSuchFieldException ignored) {
+                // Continue with the superclass.
+            }
+        }
+        throw new NoSuchFieldException(target.getClass().getName() + "." + name);
+    }
+}

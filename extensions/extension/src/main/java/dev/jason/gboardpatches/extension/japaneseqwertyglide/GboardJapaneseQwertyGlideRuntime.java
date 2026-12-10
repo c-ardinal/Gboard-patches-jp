@@ -198,6 +198,7 @@ public final class GboardJapaneseQwertyGlideRuntime {
     public static void onInputSessionChanged() {
         inputEpoch++;
         GboardJapaneseQwertyGlideSpacing.reset();
+        GboardRomajiCandidateRow.clear();
         for (DecodeRequest request : PENDING.values()) {
             request.cancel();
         }
@@ -632,9 +633,16 @@ public final class GboardJapaneseQwertyGlideRuntime {
         // English goes in as one UPDATE_COMPOSITION event, since PLAIN_TEXT letters turn full-width.
         GboardRomajiReading top = readings.get(0);
         String path = "PLAIN_TEXT";
+        Object ime = GboardJapaneseRomajiGlidePoc.japaneseIme();
+        String prefix = "";
         try {
-            if (GboardMozcComposition.isLatin(top.text) && GboardMozcComposition.send(
-                    GboardJapaneseRomajiGlidePoc.japaneseIme(), Collections.singletonList(top))) {
+            prefix = GboardMozcComposition.composing(ime);
+        } catch (Throwable failure) {
+            logFailure("poc: composing text unavailable", failure);
+        }
+        try {
+            if (GboardMozcComposition.isLatin(top.text)
+                    && GboardMozcComposition.send(ime, Collections.singletonList(top))) {
                 path = "UPDATE_COMPOSITION";
             } else {
                 sendPlainText(stroke.context, top.text);
@@ -648,8 +656,30 @@ public final class GboardJapaneseQwertyGlideRuntime {
                 return;
             }
         }
+        GboardRomajiCandidateRow.remember(prefix, readings, stroke.context, CANDIDATE_DELIVERY);
         GboardJapaneseRomajiGlidePoc.log("poc: sent " + top.text + " via " + path + ", alternatives=" + readings);
     }
+
+    /**
+     * Applies a reading tapped in the candidate row: English as one UPDATE_COMPOSITION event (which
+     * replaces the composition), kana as REVERT followed by PLAIN_TEXT, like the first delivery.
+     */
+    private static final GboardRomajiCandidateRow.Delivery CANDIDATE_DELIVERY =
+            new GboardRomajiCandidateRow.Delivery() {
+                @Override
+                public void replace(Object ime, Object context, String prefix, GboardRomajiReading reading)
+                        throws Exception {
+                    String text = prefix + reading.text;
+                    if (GboardMozcComposition.isLatin(reading.text)
+                            && GboardMozcComposition.replaceComposition(ime, text)) {
+                        return;
+                    }
+                    if (context == null || !GboardMozcComposition.revert(ime)) {
+                        throw new IllegalStateException("no input context for " + reading.text);
+                    }
+                    sendPlainText(context, text);
+                }
+            };
 
     private static void sendPlainText(Object context, String text) throws ReflectiveOperationException {
         ClassLoader loader = context.getClass().getClassLoader();

@@ -19,6 +19,8 @@ import java.util.Map;
 final class GboardMozcComposition {
     static final int SEND_COMMAND = 5;
     static final int UPDATE_COMPOSITION = 26;
+    /** SessionCommand.REVERT. */
+    static final int REVERT = 1;
 
     /** Mozc commands.Input. */
     static final String INPUT = "mla";
@@ -46,8 +48,7 @@ final class GboardMozcComposition {
         if (ime == null || readings == null || readings.isEmpty()) {
             return false;
         }
-        Object composing = invoke(field(ime, "d"), "a");
-        String prefix = composing instanceof String ? (String) composing : "";
+        String prefix = composing(ime);
         if (!prefix.isEmpty() && !isComposable(prefix)) {
             return false;
         }
@@ -55,6 +56,41 @@ final class GboardMozcComposition {
         if (events.isEmpty()) {
             return false;
         }
+        sendCommand(ime, UPDATE_COMPOSITION, events);
+        return true;
+    }
+
+    /** Replaces the whole composition with {@code text} as a single UPDATE_COMPOSITION event. */
+    static boolean replaceComposition(Object ime, String text) throws ReflectiveOperationException {
+        if (ime == null || text == null || text.isEmpty()) {
+            return false;
+        }
+        Map<String, Double> events = new LinkedHashMap<String, Double>();
+        events.put(text, 1.0);
+        sendCommand(ime, UPDATE_COMPOSITION, events);
+        return true;
+    }
+
+    /** Discards the current composition (SessionCommand REVERT). */
+    static boolean revert(Object ime) throws ReflectiveOperationException {
+        if (ime == null) {
+            return false;
+        }
+        sendCommand(ime, REVERT, new LinkedHashMap<String, Double>());
+        return true;
+    }
+
+    /** The IME's composing text, or "" when it has none. */
+    static String composing(Object ime) throws ReflectiveOperationException {
+        if (ime == null) {
+            return "";
+        }
+        Object composing = invoke(field(ime, "d"), "a");
+        return composing instanceof String ? (String) composing : "";
+    }
+
+    private static void sendCommand(Object ime, int type, Map<String, Double> events)
+            throws ReflectiveOperationException {
         ClassLoader loader = ime.getClass().getClassLoader();
         List<Object> eventMessages = new ArrayList<Object>();
         for (Map.Entry<String, Double> entry : events.entrySet()) {
@@ -67,9 +103,11 @@ final class GboardMozcComposition {
         }
         Object commandBuilder = newBuilder(Class.forName(SESSION_COMMAND, false, loader));
         Object command = mutable(commandBuilder);
-        setField(command, "c", UPDATE_COMPOSITION);
+        setField(command, "c", type);
         orHasBits(command, 1);
-        addAll(command, "h", eventMessages, loader);
+        if (!eventMessages.isEmpty()) {
+            addAll(command, "h", eventMessages, loader);
+        }
         Object builtCommand = build(commandBuilder);
 
         Object inputBuilder = newBuilder(Class.forName(INPUT, false, loader));
@@ -82,7 +120,6 @@ final class GboardMozcComposition {
         Object executor = field(ime, "b");
         Method execute = findMethod(executor.getClass(), "e", 3, builtInput.getClass());
         execute.invoke(executor, builtInput, null, field(ime, "h"));
-        return true;
     }
 
     /** prefix + reading to softmax probability, best first, duplicate readings merged. */

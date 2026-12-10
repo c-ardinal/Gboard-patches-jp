@@ -60,6 +60,8 @@ class GboardJapaneseQwertyGlidePatchContractTest {
                 "Lcom/google/android/libraries/inputmethod/keyboard/impl/Keyboard;->f()V",
                 "Lcom/google/android/apps/inputmethod/libs/mozc/ime/SimpleJapaneseIme;->p(Lojj;)Z",
                 "Liko;->b(Lmli;ZLandroid/view/inputmethod/EditorInfo;)Ljava/lang/String;",
+                "Lcom/google/android/apps/inputmethod/libs/japanese/keyboard/JapanesePrimeKeyboard;->c(Ljava/util/List;Lozm;Z)V",
+                "Lcom/google/android/apps/inputmethod/libs/mozc/ime/SimpleJapaneseIme;->t(Lozm;Z)V",
             ),
             JAPANESE_GLIDE_HOOKS.map { hook -> hook.target.reference },
         )

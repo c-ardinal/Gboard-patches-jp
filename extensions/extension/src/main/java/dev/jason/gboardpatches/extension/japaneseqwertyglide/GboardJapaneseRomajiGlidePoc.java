@@ -131,6 +131,11 @@ final class GboardJapaneseRomajiGlidePoc {
         }
     }
 
+    /** True while a kana-layout stroke is in progress (main thread). */
+    static boolean isGliding() {
+        return gliding;
+    }
+
     static Object japaneseIme() {
         java.lang.ref.WeakReference<Object> reference = imeReference;
         return reference == null ? null : reference.get();

@@ -101,6 +101,8 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     JAPANESE_QWERTY_GLIDE_SPACING_OBSERVE_IME("Ldev/jason/gboardpatches/extension/japaneseqwertyglide/GboardJapaneseQwertyGlideSpacing;->observeIme(Ljava/lang/Object;Ljava/lang/Object;)V"),
     JAPANESE_QWERTY_GLIDE_SPACING_APPEND_COMMIT("Ldev/jason/gboardpatches/extension/japaneseqwertyglide/GboardJapaneseQwertyGlideSpacing;->appendCommit(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
     JAPANESE_QWERTY_GLIDE_RUNTIME_OVERRIDE_GESTURE_READY("Ldev/jason/gboardpatches/extension/japaneseqwertyglide/GboardJapaneseQwertyGlideRuntime;->overrideGestureReady(Ljava/lang/Object;)I"),
+    JAPANESE_QWERTY_GLIDE_CANDIDATE_ROW_AUGMENT("Ldev/jason/gboardpatches/extension/japaneseqwertyglide/GboardRomajiCandidateRow;->augmentCandidates(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
+    JAPANESE_QWERTY_GLIDE_CANDIDATE_ROW_SELECT("Ldev/jason/gboardpatches/extension/japaneseqwertyglide/GboardRomajiCandidateRow;->selectCandidate(Ljava/lang/Object;Ljava/lang/Object;Z)Z"),
     JAPANESE_QWERTY_GLIDE_RUNTIME_OVERRIDE_INPUT_AREA("Ldev/jason/gboardpatches/extension/japaneseqwertyglide/GboardJapaneseQwertyGlideRuntime;->overrideInputArea(Ljava/lang/Object;Landroid/view/View;)Landroid/view/ViewGroup;"),
     HIDE_LONG_PRESS_ACCENTS_RUNTIME_MAYBE_PATCH_METADATA("Ldev/jason/gboardpatches/extension/hidelongpressaccents/GboardHideLongPressAccentsRuntime;->maybePatchMetadata(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
     LATIN_GLOBE_KEY_IGNORE_INTERVAL_RUNTIME_APPLY_OVERRIDE("Ldev/jason/gboardpatches/extension/keyboard/GboardLatinGlobeKeyIgnoreIntervalRuntime;->applyOverride(Ljava/lang/Object;)Ljava/lang/Object;"),
