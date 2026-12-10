@@ -1,7 +1,5 @@
 package dev.jason.gboardpatches.extension.japaneseqwertyglide;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
@@ -14,7 +12,6 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -25,31 +22,21 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 /**
- * PoC: romaji glide on the Japanese QWERTY kana layout without the stock Delight5 decoder.
+ * Romaji glide on the Japanese QWERTY kana layout without the stock Delight5 decoder.
  *
  * <p>The Latin gesture handler supplies strokes on the kana layout. Final strokes are decoded by
  * the bundled sumire-glide engine into hiragana and sent to Mozc as PLAIN_TEXT (Mozc composes
  * PLAIN_TEXT literally, so hiragana is sent, not romaji). Until the engine is loaded, or when this
- * build does not bundle it, a naive nearest-key decoder is used. Layout and touch structures are
- * dumped to logcat (tag {@value #TAG}) and copied to the clipboard once for diagnosis.</p>
+ * build does not bundle it, a naive nearest-key decoder is used.</p>
  */
-final class GboardJapaneseRomajiGlidePoc {
-    static final String TAG = "GboardJaRomajiPoc";
+final class GboardJapaneseRomajiGlide {
+    static final String TAG = "GboardJaRomajiGlide";
     static final int LAYOUT_CHANGED = -10044;
     static final int GESTURE_IN_PROGRESS = -10028;
     static final int GESTURE_FINAL = -10029;
-    private static final int MAX_DUMPS = 3;
-    private static final int LOG_CHUNK = 3000;
     private static final double CORNER_DEGREES = 50;
 
     private static final Map<Object, Object> LAYOUTS = new WeakHashMap<Object, Object>();
-    private static final Map<Object, Boolean> DUMPED_LAYOUTS = new WeakHashMap<Object, Boolean>();
-    private static final int MAX_KEY_DUMPS = 5;
-    private static final int MAX_REPORT = 30000;
-    private static final StringBuilder REPORT = new StringBuilder();
-    private static boolean reportCopied;
-    private static int touchDumps;
-    private static int keyDumps;
     private static int failureLogs;
 
     interface Sender {
@@ -141,7 +128,7 @@ final class GboardJapaneseRomajiGlidePoc {
         return reference == null ? null : reference.get();
     }
 
-    private GboardJapaneseRomajiGlidePoc() {
+    private GboardJapaneseRomajiGlide() {
     }
 
     static final class Point {
@@ -223,13 +210,11 @@ final class GboardJapaneseRomajiGlidePoc {
                     LAYOUTS.put(manager, layout);
                     GEOMETRIES.put(manager, layout == null ? null : GboardRomajiGlideGeometry.of(keyRects(layout)));
                 }
-                dumpLayoutOnce(layout);
                 requestBackend(manager);
                 return false;
             }
             gesture = code == GESTURE_IN_PROGRESS || code == GESTURE_FINAL;
             if (!gesture) {
-                dumpKeyAction(action);
                 endGlide(manager, sender);
                 return false;
             }
@@ -250,12 +235,11 @@ final class GboardJapaneseRomajiGlidePoc {
                 layout = LAYOUTS.get(manager);
                 geometry = GEOMETRIES.get(manager);
             }
-            dumpTouch(touch);
             List<GboardRomajiReading> readings = decodeWithBackend(geometry, touch);
             if (readings == null) {
                 String romaji = decode(layout, touch);
                 String hiragana = romaji == null ? null : GboardRomajiKana.toHiragana(romaji);
-                logChunks("poc: naive romaji=" + (romaji == null ? "<none>" : romaji)
+                log("romaji glide: naive romaji=" + (romaji == null ? "<none>" : romaji)
                         + ", hiragana=" + (hiragana == null ? "<none>" : hiragana));
                 if (hiragana != null && !hiragana.isEmpty()) {
                     readings = Collections.singletonList(new GboardRomajiReading(hiragana, 0));
@@ -265,10 +249,9 @@ final class GboardJapaneseRomajiGlidePoc {
             sender.send(new Stroke(context, manager, layout, touch,
                     readings == null ? Collections.<GboardRomajiReading>emptyList() : readings,
                     endpoints[0], endpoints[1]));
-            copyReportOnce(manager);
             return true;
         } catch (Throwable failure) {
-            logFailure("poc: stroke dropped", failure);
+            logFailure("romaji glide: stroke dropped", failure);
             return gesture;
         }
     }
@@ -283,7 +266,7 @@ final class GboardJapaneseRomajiGlidePoc {
         GboardRomajiGlideBackend current = backend;
         if (current == null || geometry == null || touch == null) {
             if (verbose) {
-                logChunks("poc: sumire unavailable (engine=" + (current != null)
+                log("romaji glide: sumire unavailable (engine=" + (current != null)
                         + ", geometry=" + (geometry != null) + ")");
             }
             return null;
@@ -304,12 +287,12 @@ final class GboardJapaneseRomajiGlidePoc {
                 readings = current.decode(geometry.pack(points));
             }
             if (verbose) {
-                logChunks("poc: sumire readings=" + readings + " points=" + points.size()
+                log("romaji glide: sumire readings=" + readings + " points=" + points.size()
                         + " micros=" + (System.nanoTime() - started) / 1000);
             }
             return readings.isEmpty() ? null : readings;
         } catch (Throwable failure) {
-            logFailure("poc: sumire decode failed", failure);
+            logFailure("romaji glide: sumire decode failed", failure);
             return null;
         }
     }
@@ -349,7 +332,7 @@ final class GboardJapaneseRomajiGlidePoc {
                         try {
                             sender.preview(manager, texts);
                         } catch (Throwable failure) {
-                            logFailure("poc: preview failed", failure);
+                            logFailure("romaji glide: preview failed", failure);
                         }
                     }
                 });
@@ -366,7 +349,7 @@ final class GboardJapaneseRomajiGlidePoc {
             try {
                 sender.clearPreview(manager);
             } catch (Throwable failure) {
-                logFailure("poc: preview cleanup failed", failure);
+                logFailure("romaji glide: preview cleanup failed", failure);
             }
         }
     }
@@ -383,13 +366,13 @@ final class GboardJapaneseRomajiGlidePoc {
         try {
             Object value = field(manager, "a");
             if (!(value instanceof Context)) {
-                logChunks("poc: sumire skipped (no context)");
+                log("romaji glide: sumire skipped (no context)");
                 return;
             }
             Context application = ((Context) value).getApplicationContext();
             context = application != null ? application : (Context) value;
         } catch (Throwable failure) {
-            logFailure("poc: sumire context unavailable", failure);
+            logFailure("romaji glide: sumire context unavailable", failure);
             return;
         }
         final BackendFactory factory = backendFactory;
@@ -399,10 +382,10 @@ final class GboardJapaneseRomajiGlidePoc {
                 long started = System.nanoTime();
                 try {
                     backend = factory.create(context);
-                    logChunks("poc: sumire loaded in " + (System.nanoTime() - started) / 1000000 + " ms");
+                    log("romaji glide: sumire loaded in " + (System.nanoTime() - started) / 1000000 + " ms");
                 } catch (Throwable failure) {
-                    logChunks("poc: sumire load failed: " + failure);
-                    logFailure("poc: sumire load failed", failure);
+                    log("romaji glide: sumire load failed: " + failure);
+                    logFailure("romaji glide: sumire load failed", failure);
                 }
             }
         }, "GboardJaRomajiGlideLoader");
@@ -431,27 +414,25 @@ final class GboardJapaneseRomajiGlidePoc {
 
     static String decode(Object layout, Object touch) throws ReflectiveOperationException {
         if (layout == null || touch == null) {
-            Log.w(TAG, "poc: missing layout=" + (layout == null) + " touch=" + (touch == null));
+            log("missing layout=" + (layout == null) + " touch=" + (touch == null));
             return null;
         }
         List<Point> points = extractPoints(touch);
         if (points.size() < 2) {
-            Log.w(TAG, "poc: touch points not found (count=" + points.size() + ")");
+            log("touch points not found (count=" + points.size() + ")");
             return null;
         }
         List<KeyCenter> origin = keyCenters(layout, false);
         List<KeyCenter> centered = keyCenters(layout, true);
         if (origin.isEmpty()) {
-            Log.w(TAG, "poc: no letter keys with geometry in layout");
+            log("no letter keys with geometry in layout");
             return null;
         }
         double originError = meanDistance(points, origin);
         double centeredError = centered.isEmpty() ? Double.MAX_VALUE : meanDistance(points, centered);
         List<KeyCenter> keys = centeredError < originError ? centered : origin;
-        logChunks("poc: points=" + points.size() + " range=" + range(points)
-                + ", keys=" + keys.size() + " keyRange=" + keyRange(keys)
+        log("naive decode: points=" + points.size() + ", keys=" + keys.size()
                 + ", meanDist(origin)=" + originError + " meanDist(centered)=" + centeredError);
-        logChunks("poc: nearest-key path=" + path(points, keys));
         return corners(points, keys);
     }
 
@@ -519,7 +500,7 @@ final class GboardJapaneseRomajiGlidePoc {
             }
             return new String[] {nearestLetters(points.get(0), keys), nearestLetters(points.get(points.size() - 1), keys)};
         } catch (Throwable failure) {
-            logFailure("poc: endpoint keys unavailable", failure);
+            logFailure("romaji glide: endpoint keys unavailable", failure);
             return new String[] {"", ""};
         }
     }
@@ -708,161 +689,13 @@ final class GboardJapaneseRomajiGlidePoc {
         return fields;
     }
 
-    private static void dumpLayoutOnce(Object layout) {
-        if (layout == null) {
-            return;
-        }
-        synchronized (DUMPED_LAYOUTS) {
-            if (DUMPED_LAYOUTS.containsKey(layout) || DUMPED_LAYOUTS.size() >= MAX_DUMPS) {
-                return;
-            }
-            DUMPED_LAYOUTS.put(layout, Boolean.TRUE);
-        }
-        try {
-            StringBuilder builder = new StringBuilder("poc: kana layout ");
-            builder.append(field(layout, "e")).append('x').append(field(layout, "f"));
-            Object keys = field(layout, "g");
-            if (keys instanceof List) {
-                builder.append(", keys=").append(((List<?>) keys).size()).append('\n');
-                for (Object key : (List<?>) keys) {
-                    builder.append("  ")
-                            .append(describe(key, 0, new IdentityHashMap<Object, Boolean>()))
-                            .append('\n');
-                }
-            }
-            logChunks(builder.toString());
-        } catch (Throwable failure) {
-            logFailure("poc: layout dump failed", failure);
-        }
-    }
-
-    /** Dumps tap actions of letter keys, to rebuild real key events if PLAIN_TEXT is not composed. */
-    private static void dumpKeyAction(Object action) {
-        try {
-            int code = ((Number) field(action, "c")).intValue();
-            if (letter(code) == 0 || keyDumps >= MAX_KEY_DUMPS) {
-                return;
-            }
-            keyDumps++;
-            logChunks("poc: key action " + describe(action, 0, new IdentityHashMap<Object, Boolean>()));
-        } catch (Throwable failure) {
-            logFailure("poc: key action dump failed", failure);
-        }
-    }
-
-    private static void dumpTouch(Object touch) {
-        if (touch == null || touchDumps >= MAX_DUMPS) {
-            return;
-        }
-        touchDumps++;
-        logChunks("poc: touch " + describe(touch, 0, new IdentityHashMap<Object, Boolean>()));
-    }
-
-    /** Field dump of a proto-lite object: scalars, list sizes and the first two elements. */
-    static String describe(Object value, int depth, Map<Object, Boolean> seen) {
-        if (value == null || value instanceof Number || value instanceof Boolean
-                || value instanceof CharSequence || value instanceof Character || value instanceof Enum) {
-            return String.valueOf(value);
-        }
-        if (depth > 3 || seen.containsKey(value)) {
-            return value.getClass().getName() + "@...";
-        }
-        seen.put(value, Boolean.TRUE);
-        List<?> items = asList(value);
-        if (items != null) {
-            StringBuilder builder = new StringBuilder("[size=").append(items.size());
-            for (int index = 0; index < Math.min(2, items.size()); index++) {
-                builder.append(", ").append(describe(items.get(index), depth + 1, seen));
-            }
-            return builder.append(']').toString();
-        }
-        if (value.getClass().isArray()) {
-            return value.getClass().getComponentType().getName() + "[" + Array.getLength(value) + "]";
-        }
-        StringBuilder builder = new StringBuilder(value.getClass().getName()).append('{');
-        boolean first = true;
-        for (Field field : instanceFields(value.getClass())) {
-            String name = field.getName();
-            if (name.startsWith("memoized") || name.equals("unknownFields")) {
-                continue;
-            }
-            if (!first) {
-                builder.append(", ");
-            }
-            first = false;
-            builder.append(name).append(':').append(field.getType().getSimpleName()).append('=');
-            try {
-                builder.append(describe(field.get(value), depth + 1, seen));
-            } catch (Throwable failure) {
-                builder.append('!').append(failure.getClass().getSimpleName());
-            }
-        }
-        return builder.append('}').toString();
-    }
-
-    private static String range(List<Point> points) {
-        float minX = Float.MAX_VALUE;
-        float minY = Float.MAX_VALUE;
-        float maxX = -Float.MAX_VALUE;
-        float maxY = -Float.MAX_VALUE;
-        for (Point point : points) {
-            minX = Math.min(minX, point.x);
-            minY = Math.min(minY, point.y);
-            maxX = Math.max(maxX, point.x);
-            maxY = Math.max(maxY, point.y);
-        }
-        return "(" + minX + "," + minY + ")-(" + maxX + "," + maxY + ")";
-    }
-
-    private static String keyRange(List<KeyCenter> keys) {
-        List<Point> points = new ArrayList<Point>();
-        for (KeyCenter key : keys) {
-            points.add(new Point(key.x, key.y));
-        }
-        return range(points);
-    }
-
     /**
-     * Copies the collected dumps to the clipboard once per process, after the first decoded stroke,
-     * so the structures can be shared from the device without adb.
+     * Debug logging, off unless enabled with {@code adb shell setprop log.tag.GboardJaRomajiGlide DEBUG}:
+     * the messages contain the decoded readings, that is, what the user typed.
      */
-    private static void copyReportOnce(Object manager) {
-        if (reportCopied || REPORT.length() == 0) {
-            return;
-        }
-        try {
-            Object context = field(manager, "a");
-            if (!(context instanceof Context)) {
-                return;
-            }
-            ClipboardManager clipboard =
-                    (ClipboardManager) ((Context) context).getSystemService(Context.CLIPBOARD_SERVICE);
-            if (clipboard == null) {
-                return;
-            }
-            clipboard.setPrimaryClip(ClipData.newPlainText(TAG, REPORT.toString()));
-            reportCopied = true;
-            Log.i(TAG, "poc: diagnostic report copied to clipboard (length=" + REPORT.length() + ")");
-        } catch (Throwable failure) {
-            logFailure("poc: report copy failed", failure);
-        }
-    }
-
-    static String reportForTest() {
-        return REPORT.toString();
-    }
-
-    /** Logs to logcat and to the diagnostic report. */
     static void log(String text) {
-        logChunks(text);
-    }
-
-    private static void logChunks(String text) {
-        if (REPORT.length() + text.length() < MAX_REPORT) {
-            REPORT.append(text).append('\n');
-        }
-        for (int start = 0; start < text.length(); start += LOG_CHUNK) {
-            Log.i(TAG, text.substring(start, Math.min(text.length(), start + LOG_CHUNK)));
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
+            Log.d(TAG, text);
         }
     }
 
@@ -914,13 +747,6 @@ final class GboardJapaneseRomajiGlidePoc {
         synchronized (GEOMETRIES) {
             backendRequested = true;
         }
-        synchronized (DUMPED_LAYOUTS) {
-            DUMPED_LAYOUTS.clear();
-        }
-        touchDumps = 0;
-        REPORT.setLength(0);
-        reportCopied = false;
-        keyDumps = 0;
         failureLogs = 0;
     }
 }

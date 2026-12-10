@@ -236,7 +236,7 @@ public final class GboardJapaneseQwertyGlideRuntime {
             }
             Object manager = field(context, "b");
             if (isKanaManager(manager)) {
-                return GboardJapaneseRomajiGlidePoc.handle(context, manager, event, ROMAJI_SENDER);
+                return GboardJapaneseRomajiGlide.handle(context, manager, event, ROMAJI_SENDER);
             }
             BridgeState bridge = bridge(manager);
             if (bridge == null) {
@@ -526,20 +526,20 @@ public final class GboardJapaneseQwertyGlideRuntime {
     private static final long ENGLISH_DECODE_BUDGET_MS = 400;
 
     /**
-     * PoC: decodes the kana-layout stroke with Gboard's English decoder as well, mixes its words into
+     * Decodes the kana-layout stroke with Gboard's English decoder as well, mixes its words into
      * the Japanese readings and sends them to Mozc, after the stroke event returns.
      */
-    private static final GboardJapaneseRomajiGlidePoc.Sender ROMAJI_SENDER =
-            new GboardJapaneseRomajiGlidePoc.Sender() {
+    private static final GboardJapaneseRomajiGlide.Sender ROMAJI_SENDER =
+            new GboardJapaneseRomajiGlide.Sender() {
                 @Override
-                public void send(final GboardJapaneseRomajiGlidePoc.Stroke stroke) {
+                public void send(final GboardJapaneseRomajiGlide.Stroke stroke) {
                     final long epoch = inputEpoch;
                     final AtomicBoolean done = new AtomicBoolean();
                     MainThread.HANDLER.postDelayed(new Runnable() {
                         @Override
                         public void run() {
                             if (done.compareAndSet(false, true)) {
-                                GboardJapaneseRomajiGlidePoc.log("poc: english decode timed out");
+                                GboardJapaneseRomajiGlide.log("romaji glide: english decode timed out");
                                 deliverReadings(stroke, epoch, stroke.readings);
                             }
                         }
@@ -556,7 +556,7 @@ public final class GboardJapaneseQwertyGlideRuntime {
                                             List<GboardRomajiReading> merged =
                                                     GboardRomajiEnglishMerge.merge(
                                                             stroke.readings, english, stroke.startKeys, stroke.endKeys);
-                                            GboardJapaneseRomajiGlidePoc.log("poc: english=" + english
+                                            GboardJapaneseRomajiGlide.log("romaji glide: english=" + english
                                                     + " ends=" + stroke.startKeys + "/" + stroke.endKeys
                                                     + " merged=" + merged);
                                             deliverReadings(stroke, epoch, merged);
@@ -566,7 +566,7 @@ public final class GboardJapaneseQwertyGlideRuntime {
                             }
                         });
                     } catch (RuntimeException busy) {
-                        GboardJapaneseRomajiGlidePoc.log("poc: english decoder busy: " + busy);
+                        GboardJapaneseRomajiGlide.log("romaji glide: english decoder busy: " + busy);
                         if (done.compareAndSet(false, true)) {
                             deliverReadings(stroke, epoch, stroke.readings);
                         }
@@ -599,7 +599,7 @@ public final class GboardJapaneseQwertyGlideRuntime {
     private static final Map<Object, Boolean> ROMAJI_PREVIEWS = new WeakHashMap<Object, Boolean>();
 
     /** Gboard's English (Delight5) words for a kana-layout stroke; empty when it cannot decode it. */
-    private static List<String> englishWords(GboardJapaneseRomajiGlidePoc.Stroke stroke) {
+    private static List<String> englishWords(GboardJapaneseRomajiGlide.Stroke stroke) {
         try {
             if (stroke.layout == null || stroke.touch == null) {
                 return Collections.<String>emptyList();
@@ -618,12 +618,12 @@ public final class GboardJapaneseQwertyGlideRuntime {
                     stroke.layout, stroke.touch, REQUEST_IDS.incrementAndGet());
             return previewWords(diff);
         } catch (Throwable failure) {
-            logFailure("poc: english decode failed", failure);
+            logFailure("romaji glide: english decode failed", failure);
             return Collections.<String>emptyList();
         }
     }
 
-    private static void deliverReadings(GboardJapaneseRomajiGlidePoc.Stroke stroke, long epoch,
+    private static void deliverReadings(GboardJapaneseRomajiGlide.Stroke stroke, long epoch,
             List<GboardRomajiReading> readings) {
         if (epoch != inputEpoch || readings.isEmpty()) {
             return;
@@ -633,12 +633,12 @@ public final class GboardJapaneseQwertyGlideRuntime {
         // English goes in as one UPDATE_COMPOSITION event, since PLAIN_TEXT letters turn full-width.
         GboardRomajiReading top = readings.get(0);
         String path = "PLAIN_TEXT";
-        Object ime = GboardJapaneseRomajiGlidePoc.japaneseIme();
+        Object ime = GboardJapaneseRomajiGlide.japaneseIme();
         String prefix = "";
         try {
             prefix = GboardMozcComposition.composing(ime);
         } catch (Throwable failure) {
-            logFailure("poc: composing text unavailable", failure);
+            logFailure("romaji glide: composing text unavailable", failure);
         }
         try {
             if (GboardMozcComposition.isLatin(top.text)
@@ -648,16 +648,16 @@ public final class GboardJapaneseQwertyGlideRuntime {
                 sendPlainText(stroke.context, top.text);
             }
         } catch (Throwable failure) {
-            logFailure("poc: UPDATE_COMPOSITION failed, falling back to PLAIN_TEXT", failure);
+            logFailure("romaji glide: UPDATE_COMPOSITION failed, falling back to PLAIN_TEXT", failure);
             try {
                 sendPlainText(stroke.context, readings.get(0).text);
             } catch (Throwable fallback) {
-                logFailure("poc: romaji delivery failed", fallback);
+                logFailure("romaji glide: romaji delivery failed", fallback);
                 return;
             }
         }
         GboardRomajiCandidateRow.remember(prefix, readings, stroke.context, CANDIDATE_DELIVERY);
-        GboardJapaneseRomajiGlidePoc.log("poc: sent " + top.text + " via " + path + ", alternatives=" + readings);
+        GboardJapaneseRomajiGlide.log("romaji glide: sent " + top.text + " via " + path + ", alternatives=" + readings);
     }
 
     /**

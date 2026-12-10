@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * PoC: puts the romaji glide readings ranked 2..N (and mixed English words) into the kana keyboard's
+ * Puts the romaji glide readings ranked 2..N (and mixed English words) into the kana keyboard's
  * candidate row, right after Mozc's first candidate, and swaps the composition when one is tapped.
  *
  * <p>The row is shown only while the composing text is exactly {@code prefix + one of the readings},
@@ -29,7 +29,7 @@ public final class GboardRomajiCandidateRow {
     static final double MAX_SCORE_GAP = 6.0;
     /** A reading cannot start with a small kana or the long vowel mark. */
     private static final String INVALID_FIRST = "\u3041\u3043\u3045\u3047\u3049\u3063\u3083\u3085\u3087\u308e\u3095\u3096\u30fc";
-    private static final String TAG = "GboardJaRomajiPoc";
+    private static final String TAG = "GboardJaRomajiGlide";
 
     /** Replaces the composition with {@code prefix + reading}; implemented by the runtime. */
     interface Delivery {
@@ -145,11 +145,11 @@ public final class GboardRomajiCandidateRow {
         try {
             State current = state;
             if (current == null || keyboard == null || !(candidates instanceof List)
-                    || ((List<?>) candidates).isEmpty() || GboardJapaneseRomajiGlidePoc.isGliding()) {
+                    || ((List<?>) candidates).isEmpty() || GboardJapaneseRomajiGlide.isGliding()) {
                 return candidates;
             }
             List<?> list = (List<?>) candidates;
-            String composing = GboardMozcComposition.composing(GboardJapaneseRomajiGlidePoc.japaneseIme());
+            String composing = GboardMozcComposition.composing(GboardJapaneseRomajiGlide.japaneseIme());
             List<GboardRomajiReading> alternatives = alternatives(current.prefix, current.readings, composing);
             if (alternatives.isEmpty()) {
                 return candidates;
@@ -180,7 +180,7 @@ public final class GboardRomajiCandidateRow {
             }
             return augmented;
         } catch (Throwable failure) {
-            Log.w(TAG, "poc: candidate row failed", failure);
+            Log.w(TAG, "romaji glide: candidate row failed", failure);
             return candidates;
         }
     }
@@ -209,9 +209,9 @@ public final class GboardRomajiCandidateRow {
         GboardRomajiReading reading = ((Alternative) data).reading;
         try {
             current.delivery.replace(ime, current.context.get(), current.prefix, reading);
-            GboardJapaneseRomajiGlidePoc.log("poc: picked " + reading.text + " from the candidate row");
+            GboardJapaneseRomajiGlide.log("romaji glide: picked " + reading.text + " from the candidate row");
         } catch (Throwable failure) {
-            Log.w(TAG, "poc: candidate row selection failed", failure);
+            Log.w(TAG, "romaji glide: candidate row selection failed", failure);
         }
         return true;
     }

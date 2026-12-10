@@ -48,7 +48,7 @@ final class GboardSumireGlideNative implements GboardRomajiGlideBackend {
         if (handle == 0) {
             throw new IllegalStateException("sumire-glide rejected the bundled models");
         }
-        Log.i(GboardJapaneseRomajiGlidePoc.TAG, "sumire: engine ready");
+        Log.i(GboardJapaneseRomajiGlide.TAG, "sumire: engine ready");
         return new GboardSumireGlideNative(handle);
     }
 

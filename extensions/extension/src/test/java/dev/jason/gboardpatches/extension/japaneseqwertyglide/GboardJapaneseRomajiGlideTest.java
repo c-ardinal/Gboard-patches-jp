@@ -8,27 +8,26 @@ import org.robolectric.RobolectricTestRunner;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.IdentityHashMap;
 import java.util.List;
 
 @RunWith(RobolectricTestRunner.class)
-public final class GboardJapaneseRomajiGlidePocTest {
+public final class GboardJapaneseRomajiGlideTest {
     private static final String[] ROWS = {"qwertyuiop", "asdfghjkl-", "zxcvbnm"};
 
     @Before
     public void reset() {
-        GboardJapaneseRomajiGlidePoc.resetForTest();
+        GboardJapaneseRomajiGlide.resetForTest();
     }
 
     @Test
     public void cornerDecodeKeepsStartTurnsAndEnd() throws Exception {
-        List<GboardJapaneseRomajiGlidePoc.KeyCenter> keys =
-                GboardJapaneseRomajiGlidePoc.keyCenters(layout(), false);
-        List<GboardJapaneseRomajiGlidePoc.Point> points = new ArrayList<GboardJapaneseRomajiGlidePoc.Point>();
+        List<GboardJapaneseRomajiGlide.KeyCenter> keys =
+                GboardJapaneseRomajiGlide.keyCenters(layout(), false);
+        List<GboardJapaneseRomajiGlide.Point> points = new ArrayList<GboardJapaneseRomajiGlide.Point>();
         line(points, center('k'), center('a'), 30);
         line(points, center('a'), center('q'), 10);
-        Assert.assertEquals("kjhgfdsaq", GboardJapaneseRomajiGlidePoc.path(points, keys));
-        Assert.assertEquals("kaq", GboardJapaneseRomajiGlidePoc.corners(points, keys));
+        Assert.assertEquals("kjhgfdsaq", GboardJapaneseRomajiGlide.path(points, keys));
+        Assert.assertEquals("kaq", GboardJapaneseRomajiGlide.corners(points, keys));
     }
 
     @Test
@@ -41,7 +40,7 @@ public final class GboardJapaneseRomajiGlidePocTest {
                 layout.g.add(new FakeKey(letter, c[0] - 5, c[1] - 10, 10, 20));
             }
         }
-        Assert.assertEquals("no", GboardJapaneseRomajiGlidePoc.decode(layout, stroke('n', 'o')));
+        Assert.assertEquals("no", GboardJapaneseRomajiGlide.decode(layout, stroke('n', 'o')));
     }
 
     @Test
@@ -49,7 +48,7 @@ public final class GboardJapaneseRomajiGlidePocTest {
         FakeParallelTouch touch = new FakeParallelTouch();
         touch.a = Arrays.asList(1f, 2f, 3f);
         touch.b = Arrays.asList(4f, 5f, 6f);
-        List<GboardJapaneseRomajiGlidePoc.Point> points = GboardJapaneseRomajiGlidePoc.extractPoints(touch);
+        List<GboardJapaneseRomajiGlide.Point> points = GboardJapaneseRomajiGlide.extractPoints(touch);
         Assert.assertEquals(3, points.size());
         Assert.assertEquals(3f, points.get(2).x, 0f);
         Assert.assertEquals(6f, points.get(2).y, 0f);
@@ -57,19 +56,19 @@ public final class GboardJapaneseRomajiGlidePocTest {
 
     @Test
     public void lettersAndLongVowelKeyMapToRomajiCharacters() {
-        Assert.assertEquals('a', GboardJapaneseRomajiGlidePoc.letter('A'));
-        Assert.assertEquals('z', GboardJapaneseRomajiGlidePoc.letter('z'));
-        Assert.assertEquals('-', GboardJapaneseRomajiGlidePoc.letter(0x30FC));
-        Assert.assertEquals(0, GboardJapaneseRomajiGlidePoc.letter(-5));
+        Assert.assertEquals('a', GboardJapaneseRomajiGlide.letter('A'));
+        Assert.assertEquals('z', GboardJapaneseRomajiGlide.letter('z'));
+        Assert.assertEquals('-', GboardJapaneseRomajiGlide.letter(0x30FC));
+        Assert.assertEquals(0, GboardJapaneseRomajiGlide.letter(-5));
     }
 
     @Test
     public void finalStrokeIsConsumedAndSentWhileOtherEventsPassThrough() {
         Object manager = new Object();
         final List<String> sent = new ArrayList<String>();
-        GboardJapaneseRomajiGlidePoc.Sender sender = new GboardJapaneseRomajiGlidePoc.Sender() {
+        GboardJapaneseRomajiGlide.Sender sender = new GboardJapaneseRomajiGlide.Sender() {
             @Override
-            public void send(GboardJapaneseRomajiGlidePoc.Stroke stroke) {
+            public void send(GboardJapaneseRomajiGlide.Stroke stroke) {
                 if (!stroke.readings.isEmpty()) sent.add(texts(stroke.readings));
             }
 
@@ -81,49 +80,22 @@ public final class GboardJapaneseRomajiGlidePocTest {
             public void clearPreview(Object manager) {
             }
         };
-        Assert.assertFalse(GboardJapaneseRomajiGlidePoc.handle(null, manager,
+        Assert.assertFalse(GboardJapaneseRomajiGlide.handle(null, manager,
                 new FakeEvent(-10044, layout()), sender));
-        Assert.assertTrue(GboardJapaneseRomajiGlidePoc.handle(null, manager,
+        Assert.assertTrue(GboardJapaneseRomajiGlide.handle(null, manager,
                 new FakeEvent(-10028, null), sender));
-        Assert.assertTrue(GboardJapaneseRomajiGlidePoc.handle(null, manager,
+        Assert.assertTrue(GboardJapaneseRomajiGlide.handle(null, manager,
                 new FakeEvent(-10029, stroke('s', 'u')), sender));
         Assert.assertEquals(Arrays.asList("す"), sent);
-        Assert.assertFalse(GboardJapaneseRomajiGlidePoc.handle(null, manager,
+        Assert.assertFalse(GboardJapaneseRomajiGlide.handle(null, manager,
                 new FakeEvent('a', null), sender));
-    }
-
-    @Test
-    public void firstDecodedStrokeCopiesTheDiagnosticReportToTheClipboard() {
-        FakeManager manager = new FakeManager();
-        manager.a = org.robolectric.RuntimeEnvironment.getApplication();
-        GboardJapaneseRomajiGlidePoc.Sender sender = new GboardJapaneseRomajiGlidePoc.Sender() {
-            @Override
-            public void send(GboardJapaneseRomajiGlidePoc.Stroke stroke) {
-            }
-
-            @Override
-            public void preview(Object manager, List<String> readings) {
-            }
-
-            @Override
-            public void clearPreview(Object manager) {
-            }
-        };
-        GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10044, layout()), sender);
-        GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10029, stroke('s', 'u')), sender);
-        android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
-                manager.a.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
-        String copied = String.valueOf(clipboard.getPrimaryClip().getItemAt(0).getText());
-        Assert.assertTrue(copied, copied.contains("poc: kana layout"));
-        Assert.assertTrue(copied, copied.contains("poc: touch"));
-        Assert.assertTrue(copied, copied.contains("hiragana=す"));
     }
 
     @Test
     public void loadedBackendDecodesWithNormalizedPointsAndAppliesTheLayoutOnce() {
         final List<float[]> layouts = new ArrayList<float[]>();
         final List<float[]> strokes = new ArrayList<float[]>();
-        GboardJapaneseRomajiGlidePoc.setBackendForTest(new GboardRomajiGlideBackend() {
+        GboardJapaneseRomajiGlide.setBackendForTest(new GboardRomajiGlideBackend() {
             @Override
             public void setLayout(float[] coords, byte[] mask) {
                 layouts.add(coords);
@@ -137,9 +109,9 @@ public final class GboardJapaneseRomajiGlidePocTest {
         });
         Object manager = new Object();
         final List<String> sent = new ArrayList<String>();
-        GboardJapaneseRomajiGlidePoc.Sender sender = new GboardJapaneseRomajiGlidePoc.Sender() {
+        GboardJapaneseRomajiGlide.Sender sender = new GboardJapaneseRomajiGlide.Sender() {
             @Override
-            public void send(GboardJapaneseRomajiGlidePoc.Stroke stroke) {
+            public void send(GboardJapaneseRomajiGlide.Stroke stroke) {
                 if (!stroke.readings.isEmpty()) sent.add(texts(stroke.readings));
             }
 
@@ -151,9 +123,9 @@ public final class GboardJapaneseRomajiGlidePocTest {
             public void clearPreview(Object manager) {
             }
         };
-        GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10044, sizedLayout()), sender);
-        GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10029, timedStroke()), sender);
-        GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10029, timedStroke()), sender);
+        GboardJapaneseRomajiGlide.handle(null, manager, new FakeEvent(-10044, sizedLayout()), sender);
+        GboardJapaneseRomajiGlide.handle(null, manager, new FakeEvent(-10029, timedStroke()), sender);
+        GboardJapaneseRomajiGlide.handle(null, manager, new FakeEvent(-10029, timedStroke()), sender);
         Assert.assertEquals(Arrays.asList("あした,あいた", "あした,あいた"), sent);
         Assert.assertEquals(1, layouts.size());
         Assert.assertEquals(2, strokes.size());
@@ -171,8 +143,8 @@ public final class GboardJapaneseRomajiGlidePocTest {
                 task.run();
             }
         };
-        GboardJapaneseRomajiGlidePoc.setPreviewExecutorsForTest(direct, direct);
-        GboardJapaneseRomajiGlidePoc.setBackendForTest(new GboardRomajiGlideBackend() {
+        GboardJapaneseRomajiGlide.setPreviewExecutorsForTest(direct, direct);
+        GboardJapaneseRomajiGlide.setBackendForTest(new GboardRomajiGlideBackend() {
             @Override
             public void setLayout(float[] coords, byte[] mask) {
             }
@@ -184,9 +156,9 @@ public final class GboardJapaneseRomajiGlidePocTest {
             }
         });
         final List<String> events = new ArrayList<String>();
-        GboardJapaneseRomajiGlidePoc.Sender sender = new GboardJapaneseRomajiGlidePoc.Sender() {
+        GboardJapaneseRomajiGlide.Sender sender = new GboardJapaneseRomajiGlide.Sender() {
             @Override
-            public void send(GboardJapaneseRomajiGlidePoc.Stroke stroke) {
+            public void send(GboardJapaneseRomajiGlide.Stroke stroke) {
                 events.add("send:" + texts(stroke.readings));
             }
 
@@ -201,28 +173,28 @@ public final class GboardJapaneseRomajiGlidePocTest {
             }
         };
         Object manager = new Object();
-        GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10044, sizedLayout()), sender);
-        Assert.assertTrue(GboardJapaneseRomajiGlidePoc.handle(null, manager,
+        GboardJapaneseRomajiGlide.handle(null, manager, new FakeEvent(-10044, sizedLayout()), sender);
+        Assert.assertTrue(GboardJapaneseRomajiGlide.handle(null, manager,
                 new FakeEvent(-10028, timedStroke()), sender));
-        GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10028, timedStroke()), sender);
-        GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10029, timedStroke()), sender);
-        GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent('a', null), sender);
+        GboardJapaneseRomajiGlide.handle(null, manager, new FakeEvent(-10028, timedStroke()), sender);
+        GboardJapaneseRomajiGlide.handle(null, manager, new FakeEvent(-10029, timedStroke()), sender);
+        GboardJapaneseRomajiGlide.handle(null, manager, new FakeEvent('a', null), sender);
         Assert.assertEquals(Arrays.asList("preview:[あした, あいた, あしだ]", "clear",
                 "send:あした,あいた,あしだ,あさ"), events);
     }
 
     @Test
     public void endpointKeysAreTheLettersNearestToTheFirstAndLastPoint() {
-        String[] endpoints = GboardJapaneseRomajiGlidePoc.endpointKeys(layout(), stroke('s', 'u'));
+        String[] endpoints = GboardJapaneseRomajiGlide.endpointKeys(layout(), stroke('s', 'u'));
         Assert.assertEquals('s', endpoints[0].charAt(0));
         Assert.assertEquals('u', endpoints[1].charAt(0));
-        Assert.assertEquals(GboardJapaneseRomajiGlidePoc.ENDPOINT_KEYS, endpoints[0].length());
-        Assert.assertArrayEquals(new String[] {"", ""}, GboardJapaneseRomajiGlidePoc.endpointKeys(null, null));
+        Assert.assertEquals(GboardJapaneseRomajiGlide.ENDPOINT_KEYS, endpoints[0].length());
+        Assert.assertArrayEquals(new String[] {"", ""}, GboardJapaneseRomajiGlide.endpointKeys(null, null));
     }
 
     @Test
     public void backendWithoutReadingsFallsBackToTheNaiveDecoder() {
-        GboardJapaneseRomajiGlidePoc.setBackendForTest(new GboardRomajiGlideBackend() {
+        GboardJapaneseRomajiGlide.setBackendForTest(new GboardRomajiGlideBackend() {
             @Override
             public void setLayout(float[] coords, byte[] mask) {
             }
@@ -234,9 +206,9 @@ public final class GboardJapaneseRomajiGlidePocTest {
         });
         Object manager = new Object();
         final List<String> sent = new ArrayList<String>();
-        GboardJapaneseRomajiGlidePoc.Sender sender = new GboardJapaneseRomajiGlidePoc.Sender() {
+        GboardJapaneseRomajiGlide.Sender sender = new GboardJapaneseRomajiGlide.Sender() {
             @Override
-            public void send(GboardJapaneseRomajiGlidePoc.Stroke stroke) {
+            public void send(GboardJapaneseRomajiGlide.Stroke stroke) {
                 if (!stroke.readings.isEmpty()) sent.add(texts(stroke.readings));
             }
 
@@ -248,18 +220,9 @@ public final class GboardJapaneseRomajiGlidePocTest {
             public void clearPreview(Object manager) {
             }
         };
-        GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10044, sizedLayout()), sender);
-        GboardJapaneseRomajiGlidePoc.handle(null, manager, new FakeEvent(-10029, stroke('s', 'u')), sender);
+        GboardJapaneseRomajiGlide.handle(null, manager, new FakeEvent(-10044, sizedLayout()), sender);
+        GboardJapaneseRomajiGlide.handle(null, manager, new FakeEvent(-10029, stroke('s', 'u')), sender);
         Assert.assertEquals(Arrays.asList("す"), sent);
-    }
-
-    @Test
-    public void describeDumpsNestedProtoShapes() {
-        FakeTouch touch = new FakeTouch();
-        touch.a.add(new FakeTouchPoint(1, 2));
-        String dump = GboardJapaneseRomajiGlidePoc.describe(touch, 0, new IdentityHashMap<Object, Boolean>());
-        Assert.assertTrue(dump, dump.contains("a:List=[size=1"));
-        Assert.assertTrue(dump, dump.contains("a:float=1.0"));
     }
 
     private static FakeLayout sizedLayout() {
@@ -285,10 +248,10 @@ public final class GboardJapaneseRomajiGlidePocTest {
     }
 
     private static FakeTouch stroke(char from, char to) {
-        List<GboardJapaneseRomajiGlidePoc.Point> points = new ArrayList<GboardJapaneseRomajiGlidePoc.Point>();
+        List<GboardJapaneseRomajiGlide.Point> points = new ArrayList<GboardJapaneseRomajiGlide.Point>();
         line(points, center(from), center(to), 20);
         FakeTouch touch = new FakeTouch();
-        for (GboardJapaneseRomajiGlidePoc.Point point : points) {
+        for (GboardJapaneseRomajiGlide.Point point : points) {
             touch.a.add(new FakeTouchPoint(point.x, point.y));
         }
         return touch;
@@ -316,10 +279,10 @@ public final class GboardJapaneseRomajiGlidePocTest {
         throw new IllegalArgumentException(String.valueOf(letter));
     }
 
-    private static void line(List<GboardJapaneseRomajiGlidePoc.Point> points, float[] from, float[] to, int steps) {
+    private static void line(List<GboardJapaneseRomajiGlide.Point> points, float[] from, float[] to, int steps) {
         for (int step = 0; step <= steps; step++) {
             float t = step / (float) steps;
-            points.add(new GboardJapaneseRomajiGlidePoc.Point(
+            points.add(new GboardJapaneseRomajiGlide.Point(
                     from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t));
         }
     }

@@ -9,15 +9,15 @@ import java.util.List;
 
 public final class GboardRomajiGlideGeometryTest {
     /** Key centers and sizes reported by Gboard 18.0.3 on a 1080 x 641 kana keyboard. */
-    static List<GboardJapaneseRomajiGlidePoc.KeyRect> gboardKeys() {
-        List<GboardJapaneseRomajiGlidePoc.KeyRect> keys = new ArrayList<GboardJapaneseRomajiGlidePoc.KeyRect>();
+    static List<GboardJapaneseRomajiGlide.KeyRect> gboardKeys() {
+        List<GboardJapaneseRomajiGlide.KeyRect> keys = new ArrayList<GboardJapaneseRomajiGlide.KeyRect>();
         String[] rows = {"qwertyuiop", "asdfghjkl-", "zxcvbnm"};
         float[] firstX = {58, 58, 218};
         float[] centerY = {98, 252, 407};
         float[] heights = {154, 155, 155};
         for (int row = 0; row < rows.length; row++) {
             for (int column = 0; column < rows[row].length(); column++) {
-                keys.add(new GboardJapaneseRomajiGlidePoc.KeyRect(rows[row].charAt(column),
+                keys.add(new GboardJapaneseRomajiGlide.KeyRect(rows[row].charAt(column),
                         firstX[row] + column * 107, centerY[row], 107, heights[row]));
             }
         }
@@ -43,9 +43,9 @@ public final class GboardRomajiGlideGeometryTest {
     public void packNormalizesPointsAndClampsTimeSteps() {
         GboardRomajiGlideGeometry geometry = GboardRomajiGlideGeometry.of(gboardKeys());
         float[] packed = geometry.pack(Arrays.asList(
-                new GboardJapaneseRomajiGlidePoc.Point(4.5f, 21f, 0),
-                new GboardJapaneseRomajiGlidePoc.Point(1074.5f, 484.5f, 14),
-                new GboardJapaneseRomajiGlidePoc.Point(539.5f, 252.75f, 2000)));
+                new GboardJapaneseRomajiGlide.Point(4.5f, 21f, 0),
+                new GboardJapaneseRomajiGlide.Point(1074.5f, 484.5f, 14),
+                new GboardJapaneseRomajiGlide.Point(539.5f, 252.75f, 2000)));
         Assert.assertArrayEquals(new float[] {0f, 0f, 0f, 1f, 1f, 14f, 0.5f, 0.5f, 500f}, packed, 1e-6f);
     }
 
@@ -53,13 +53,13 @@ public final class GboardRomajiGlideGeometryTest {
     public void unknownTimesUseAFixedStep() {
         GboardRomajiGlideGeometry geometry = GboardRomajiGlideGeometry.of(gboardKeys());
         float[] packed = geometry.pack(Arrays.asList(
-                new GboardJapaneseRomajiGlidePoc.Point(10, 30), new GboardJapaneseRomajiGlidePoc.Point(20, 40)));
+                new GboardJapaneseRomajiGlide.Point(10, 30), new GboardJapaneseRomajiGlide.Point(20, 40)));
         Assert.assertEquals(0f, packed[2], 0f);
         Assert.assertEquals(12f, packed[5], 0f);
     }
 
     @Test
     public void emptyKeysHaveNoGeometry() {
-        Assert.assertNull(GboardRomajiGlideGeometry.of(new ArrayList<GboardJapaneseRomajiGlidePoc.KeyRect>()));
+        Assert.assertNull(GboardRomajiGlideGeometry.of(new ArrayList<GboardJapaneseRomajiGlide.KeyRect>()));
     }
 }

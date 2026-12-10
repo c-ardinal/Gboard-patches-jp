@@ -116,7 +116,7 @@ public final class GboardRomajiCandidateRowTest {
         } catch (ReflectiveOperationException failure) {
             throw new AssertionError(failure);
         }
-        GboardJapaneseRomajiGlidePoc.observeIme(ime);
+        GboardJapaneseRomajiGlide.observeIme(ime);
         return ime;
     }
 

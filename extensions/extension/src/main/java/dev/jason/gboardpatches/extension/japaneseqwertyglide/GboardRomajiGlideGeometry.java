@@ -22,12 +22,12 @@ final class GboardRomajiGlideGeometry {
     }
 
     /** Letter bounds are the union of the letter key rectangles (center plus/minus half size). */
-    static GboardRomajiGlideGeometry of(List<GboardJapaneseRomajiGlidePoc.KeyRect> keys) {
+    static GboardRomajiGlideGeometry of(List<GboardJapaneseRomajiGlide.KeyRect> keys) {
         float minX = Float.MAX_VALUE;
         float minY = Float.MAX_VALUE;
         float maxX = -Float.MAX_VALUE;
         float maxY = -Float.MAX_VALUE;
-        for (GboardJapaneseRomajiGlidePoc.KeyRect key : keys) {
+        for (GboardJapaneseRomajiGlide.KeyRect key : keys) {
             minX = Math.min(minX, key.x - key.width / 2f);
             minY = Math.min(minY, key.y - key.height / 2f);
             maxX = Math.max(maxX, key.x + key.width / 2f);
@@ -37,7 +37,7 @@ final class GboardRomajiGlideGeometry {
             return null;
         }
         GboardRomajiGlideGeometry geometry = new GboardRomajiGlideGeometry(minX, minY, maxX - minX, maxY - minY);
-        for (GboardJapaneseRomajiGlidePoc.KeyRect key : keys) {
+        for (GboardJapaneseRomajiGlide.KeyRect key : keys) {
             int index = index(key.letter);
             if (index < 0) {
                 continue;
@@ -57,11 +57,11 @@ final class GboardRomajiGlideGeometry {
     }
 
     /** Packs (x, y, dtMs) per point; times are elapsed milliseconds, or null for a fixed 12 ms step. */
-    float[] pack(List<GboardJapaneseRomajiGlidePoc.Point> points) {
+    float[] pack(List<GboardJapaneseRomajiGlide.Point> points) {
         float[] packed = new float[points.size() * 3];
         long previous = 0;
         for (int index = 0; index < points.size(); index++) {
-            GboardJapaneseRomajiGlidePoc.Point point = points.get(index);
+            GboardJapaneseRomajiGlide.Point point = points.get(index);
             packed[index * 3] = (point.x - left) / width;
             packed[index * 3 + 1] = (point.y - top) / height;
             float dt;
