@@ -37,7 +37,7 @@ internal val gboardJapaneseQwertyGlideBytecodePatch = bytecodePatch(
     description = "在日文 QWERTY ABC 模式解碼英文滑行詞彙、即時顯示候選並在確定後加入半形空格",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
-    dependsOn(gboardPatchesExtensionCarrierPatch)
+    dependsOn(gboardPatchesExtensionCarrierPatch, gboardJapaneseQwertyGlideSummaryPatch)
 
     execute {
         JAPANESE_GLIDE_HOOKS.forEach { hook ->
