@@ -3,12 +3,15 @@ package dev.jason.gboardpatches.extension.japaneseqwertyglide;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+@RunWith(RobolectricTestRunner.class)
 public final class GboardRomajiCandidateRowTest {
     /** Any object of the app class loader: the row resolves the candidate builder through it. */
     private static final Object KEYBOARD = new Object() {
