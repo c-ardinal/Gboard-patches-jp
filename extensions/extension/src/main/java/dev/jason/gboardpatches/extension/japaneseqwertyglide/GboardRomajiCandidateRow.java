@@ -20,6 +20,8 @@ import java.util.Set;
  */
 public final class GboardRomajiCandidateRow {
     static final int MAX_ALTERNATIVES = 4;
+    /** Shown before a glide alternative so it stands apart from Mozc's own candidates. */
+    static final String MARKER = "\u25b7";
     private static final String TAG = "GboardJaRomajiPoc";
 
     /** Replaces the composition with {@code prefix + reading}; implemented by the runtime. */
@@ -146,7 +148,7 @@ public final class GboardRomajiCandidateRow {
                     continue;
                 }
                 Object builder = builderType.getConstructor().newInstance();
-                builderType.getField("a").set(builder, text);
+                builderType.getField("a").set(builder, MARKER + text);
                 builderType.getField("m").set(builder, new Alternative(reading));
                 augmented.add(index++, builderType.getMethod("a").invoke(builder));
             }

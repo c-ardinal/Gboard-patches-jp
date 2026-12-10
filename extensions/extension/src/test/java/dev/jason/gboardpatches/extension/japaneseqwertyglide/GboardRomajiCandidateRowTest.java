@@ -54,7 +54,7 @@ public final class GboardRomajiCandidateRowTest {
         GboardRomajiCandidateRow.remember("", READINGS, new Object(), new RecordingDelivery());
         List<Object> stock = Arrays.<Object>asList(candidate("今日", null), candidate("lupus", null), candidate("京", null));
         List<?> result = (List<?>) GboardRomajiCandidateRow.augmentCandidates(KEYBOARD, stock);
-        Assert.assertEquals(Arrays.asList("今日", "きよう", "lupus", "京"), candidateTexts(result));
+        Assert.assertEquals(Arrays.asList("今日", GboardRomajiCandidateRow.MARKER + "きよう", "lupus", "京"), candidateTexts(result));
         Assert.assertTrue(field(result.get(1), "m") instanceof GboardRomajiCandidateRow.Alternative);
     }
 
