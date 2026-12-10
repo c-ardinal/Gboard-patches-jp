@@ -31,6 +31,9 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
+      - name: Build sumire-glide native library
+        run: bash tools/sumire-native/build.sh
+
       - name: Build
         env:
           GITHUB_ACTOR: ${{ github.repository_owner }}

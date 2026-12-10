@@ -37,7 +37,7 @@ internal val gboardJapaneseQwertyGlideBytecodePatch = bytecodePatch(
     description = "在日文 QWERTY ABC 模式解碼英文滑行詞彙、即時顯示候選並在確定後加入半形空格",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
-    dependsOn(gboardPatchesExtensionCarrierPatch)
+    dependsOn(gboardPatchesExtensionCarrierPatch, gboardJapaneseQwertyGlideSummaryPatch)
 
     execute {
         JAPANESE_GLIDE_HOOKS.forEach { hook ->
@@ -113,6 +113,8 @@ private val READY_CALL = RuntimeCallId.JAPANESE_QWERTY_GLIDE_RUNTIME_OVERRIDE_GE
 private val INPUT_AREA_CALL = RuntimeCallId.JAPANESE_QWERTY_GLIDE_RUNTIME_OVERRIDE_INPUT_AREA
 private val EVENT_CALL = RuntimeCallId.JAPANESE_QWERTY_GLIDE_RUNTIME_HANDLE_HANDLER_EVENT
 private val SESSION_CALL = RuntimeCallId.JAPANESE_QWERTY_GLIDE_RUNTIME_ON_INPUT_SESSION_CHANGED
+private val CANDIDATE_ROW_AUGMENT_CALL = RuntimeCallId.JAPANESE_QWERTY_GLIDE_CANDIDATE_ROW_AUGMENT
+private val CANDIDATE_ROW_SELECT_CALL = RuntimeCallId.JAPANESE_QWERTY_GLIDE_CANDIDATE_ROW_SELECT
 
 // ppe.<init>: index 13 is `iput-object v2, p0, h` (a branch join point), so the delegate goes
 // after it and re-stores h; the stock array-length at 0x0024 then sizes g/t from the new array.
@@ -330,6 +332,60 @@ internal val JAPANESE_GLIDE_HOOKS = listOf(
                 ${RuntimeCallEmitter.invoke(RuntimeCallId.JAPANESE_QWERTY_GLIDE_SPACING_APPEND_COMMIT, "p0, p1, p3")}
                 move-result-object p1
                 check-cast p1, Lmli;
+            """.trimIndent())
+        },
+    ),
+    JapaneseGlideHook(
+        target = GboardJapaneseQwertyGlideTargets.kanaCandidatesRender,
+        call = CANDIDATE_ROW_AUGMENT_CALL,
+        registerCount = 8,
+        delegateRange = 0..2,
+        isStockShape = { instructions ->
+            instructions.firstOrNull()?.isRegisterOperation("IGET_WIDE", 0, 4) == true &&
+                instructions.first().isFieldReference("${GboardJapaneseQwertyGlideTargets.KEYBOARD}->E:J") &&
+                instructions.count { it.isInvoke("INVOKE_VIRTUAL", GboardJapaneseQwertyGlideTargets.CANDIDATE_VIEW_SET, 0, 5, 6, 7) } == 1 &&
+                instructions.last().isOpcode("RETURN_VOID")
+        },
+        isDelegateShape = { block ->
+            block[0].isInvoke("INVOKE_STATIC", abiReference(CANDIDATE_ROW_AUGMENT_CALL), 4, 5) &&
+                block[1].isRegisterOperation("MOVE_RESULT_OBJECT", 5) &&
+                block[2].isRegisterOperation("CHECK_CAST", 5) && block[2].isReference("Ljava/util/List;")
+        },
+        mutate = {
+            // p1 (the candidate list) is replaced by the list with the glide alternatives inserted.
+            addInstructions(0, """
+                ${RuntimeCallEmitter.invoke(CANDIDATE_ROW_AUGMENT_CALL, "p0, p1")}
+                move-result-object p1
+                check-cast p1, Ljava/util/List;
+            """.trimIndent())
+        },
+    ),
+    JapaneseGlideHook(
+        target = GboardJapaneseQwertyGlideTargets.japaneseImeSelectCandidate,
+        call = CANDIDATE_ROW_SELECT_CALL,
+        registerCount = 15,
+        tryBlockCount = 1,
+        delegateRange = 0..4,
+        isStockShape = { instructions ->
+            instructions.firstOrNull()?.isRegisterOperation("IGET_OBJECT", 0, 12) == true &&
+                instructions.first().isFieldReference(GboardJapaneseQwertyGlideTargets.IME_SESSION_EXECUTOR_FIELD) &&
+                instructions[1].isInvoke("INVOKE_VIRTUAL", GboardJapaneseQwertyGlideTargets.SESSION_EXECUTOR_PREPARE, 0) &&
+                instructions.any { it.isReference("Likt;") }
+        },
+        isDelegateShape = { block ->
+            block[0].isInvoke("INVOKE_STATIC", abiReference(CANDIDATE_ROW_SELECT_CALL), 12, 13, 14) &&
+                block[1].isRegisterOperation("MOVE_RESULT", 0) &&
+                block[2].isRegisterOperation("IF_EQZ", 0) &&
+                block[3].isOpcode("RETURN_VOID") &&
+                block[4].isOpcode("NOP")
+        },
+        mutate = {
+            // Glide alternatives carry their own ozm.m, which the stock body would cast to likt.
+            addEntryInterceptor("""
+                ${RuntimeCallEmitter.invoke(CANDIDATE_ROW_SELECT_CALL, "p0, p1, p2")}
+                move-result v0
+                if-eqz v0, :$CONTINUE_LABEL
+                return-void
             """.trimIndent())
         },
     ),

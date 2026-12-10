@@ -19,3 +19,19 @@ provided that such references:
 - Are accurate, factual, and non-misleading;
 - Do not suggest authorship by the Morphe project; and
 - Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+Third-party components
+======================
+
+sumire-glide
+------------
+
+Japanese romaji glide decoding uses the sumire-glide inference runtime and models
+by KazumaProject (https://github.com/KazumaProject/sumire-glide).
+
+- Runtime source (third_party/sumire-glide) and model sumire_glide_v1.sgm:
+  Apache License 2.0
+- Reading language model sumire_kana_v1.slm
+  (https://huggingface.co/datasets/KazumaNaka/sumire-glide-ja-synth):
+  CC BY-SA 4.0, derived from Mozc, Wikipedia, NEologd, JMdict and other sources
+  listed in third_party/sumire-glide/THIRD-PARTY-NOTICES.md

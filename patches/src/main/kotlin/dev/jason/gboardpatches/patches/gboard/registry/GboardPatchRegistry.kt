@@ -861,9 +861,11 @@ val gboardLatinGlobeKeyIgnoreIntervalPatch = gboardPublicResourcePatch(
 val gboardJapaneseQwertyGlidePatch = gboardPublicResourcePatch(
     featureId = "japanese_qwerty_glide",
     name = "Japanese QWERTY Glide",
-    description = "在日文 QWERTY 鍵盤的 ABC 模式使用內建英文模型解碼滑行輸入的英文單字並傳送至 Mozc，附診斷日誌\n" +
-        "Decode glide-typed English words on the ABC layout of the Japanese QWERTY keyboard and pass them to Mozc. " +
-        "Uses the bundled English model; diagnostic logging enabled.",
+    description = "在日文 QWERTY 鍵盤滑行輸入：ABC 配置以內建英文模型解碼英文單字，假名配置以內建 sumire-glide 模型將羅馬字滑行解碼為日文讀音並傳送至 Mozc；依 Gboard 的滑行輸入設定切換，附診斷日誌\n" +
+        "Glide typing on the Japanese QWERTY keyboard: English words on the ABC layout (bundled English model), " +
+        "and romaji glide on the kana layout decoded into Japanese readings for Mozc (bundled sumire-glide model), " +
+        "with the other readings selectable in the candidate row. Follows Gboard's glide typing setting; " +
+        "diagnostic logging for the ABC layout.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
