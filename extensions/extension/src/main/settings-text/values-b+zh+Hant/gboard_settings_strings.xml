@@ -1314,4 +1314,16 @@
     <string name="gboard_patches_extended_dictionary_error_input_too_large">所選檔案解壓縮後合計超過 %1$d MB。</string>
     <string name="gboard_patches_extended_dictionary_error_too_many">所選檔案合計超過 %1$d 個單字。</string>
     <string name="gboard_patches_extended_dictionary_error_unreadable">無法讀取檔案。</string>
+    <string name="gboard_patches_japanese_conversion_title">日文轉換（實驗性）</string>
+    <string name="gboard_patches_japanese_conversion_summary">即時轉換與 Zenz 依上下文重新排序候選字</string>
+    <string name="gboard_patches_japanese_conversion_reset">重設</string>
+    <string name="gboard_patches_japanese_conversion_live_section">即時轉換</string>
+    <string name="gboard_patches_japanese_conversion_live_title">即時轉換</string>
+    <string name="gboard_patches_japanese_conversion_live_summary">停止輸入時，以第一個候選字顯示轉換後的讀音。按 Enter 確定；繼續輸入則回到讀音。</string>
+    <string name="gboard_patches_japanese_conversion_delay_title">轉換前的等待時間</string>
+    <string name="gboard_patches_japanese_conversion_delay_summary">停止輸入多久後轉換讀音</string>
+    <string name="gboard_patches_japanese_conversion_delay_value">%1$d 毫秒</string>
+    <string name="gboard_patches_japanese_conversion_zenz_section">Zenz（裝置端 AI）</string>
+    <string name="gboard_patches_japanese_conversion_zenz_title">依上下文重新排序候選字</string>
+    <string name="gboard_patches_japanese_conversion_zenz_summary">使用游標前的文字，以內建的 Zenz 模型為前幾個候選字評分，並將明顯較佳者移到最前面。只在此裝置上執行；第一次使用時需載入模型。</string>
 </resources>

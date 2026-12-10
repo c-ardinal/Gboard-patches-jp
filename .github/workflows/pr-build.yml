@@ -38,6 +38,9 @@ jobs:
       - name: Build sumire-glide native library
         run: bash tools/sumire-native/build.sh
 
+      - name: Build zenz native library and fetch model
+        run: bash tools/zenz-native/build.sh
+
       - name: Build and test
         env:
           GITHUB_ACTOR: ${{ github.repository_owner }}

@@ -1,5 +1,6 @@
 package dev.jason.gboardpatches.patches.gboard.registry
 
+import dev.jason.gboardpatches.patches.gboard.features.japaneseime.gboardJapaneseImeHooksBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.japaneseqwertyglide.JAPANESE_GLIDE_HOOKS
 import dev.jason.gboardpatches.patches.gboard.features.japaneseqwertyglide.gboardJapaneseQwertyGlideBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
@@ -23,6 +24,11 @@ class GboardJapaneseQwertyGlidePatchContractTest {
         assertTrue(
             gboardJapaneseQwertyGlideBytecodePatch.dependencies.any { dependency ->
                 dependency === gboardPatchesExtensionCarrierPatch
+            },
+        )
+        assertTrue(
+            gboardJapaneseQwertyGlideBytecodePatch.dependencies.any { dependency ->
+                dependency === gboardJapaneseImeHooksBytecodePatch
             },
         )
         assertSame(COMPATIBILITY_GBOARD, checkNotNull(patch.compatibility).single())
@@ -58,9 +64,7 @@ class GboardJapaneseQwertyGlidePatchContractTest {
                 "Lppd;->o(Lojj;)V",
                 "Lcom/google/android/libraries/inputmethod/keyboard/impl/Keyboard;->e(Landroid/view/inputmethod/EditorInfo;Ljava/lang/Object;)V",
                 "Lcom/google/android/libraries/inputmethod/keyboard/impl/Keyboard;->f()V",
-                "Lcom/google/android/apps/inputmethod/libs/mozc/ime/SimpleJapaneseIme;->p(Lojj;)Z",
                 "Liko;->b(Lmli;ZLandroid/view/inputmethod/EditorInfo;)Ljava/lang/String;",
-                "Lcom/google/android/apps/inputmethod/libs/japanese/keyboard/JapanesePrimeKeyboard;->c(Ljava/util/List;Lozm;Z)V",
                 "Lcom/google/android/apps/inputmethod/libs/mozc/ime/SimpleJapaneseIme;->t(Lozm;Z)V",
             ),
             JAPANESE_GLIDE_HOOKS.map { hook -> hook.target.reference },

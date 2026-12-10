@@ -1314,4 +1314,16 @@
     <string name="gboard_patches_extended_dictionary_error_input_too_large">The selected files are larger than %1$d MB in total after extraction.</string>
     <string name="gboard_patches_extended_dictionary_error_too_many">The selected files have more than %1$d words in total.</string>
     <string name="gboard_patches_extended_dictionary_error_unreadable">The file could not be read.</string>
+    <string name="gboard_patches_japanese_conversion_title">Japanese Conversion (Experimental)</string>
+    <string name="gboard_patches_japanese_conversion_summary">Live conversion and Zenz context-aware candidate ordering</string>
+    <string name="gboard_patches_japanese_conversion_reset">Reset</string>
+    <string name="gboard_patches_japanese_conversion_live_section">Live conversion</string>
+    <string name="gboard_patches_japanese_conversion_live_title">Live conversion</string>
+    <string name="gboard_patches_japanese_conversion_live_summary">When typing pauses, the reading is shown converted with the first candidate. Enter commits it; keep typing to continue the reading.</string>
+    <string name="gboard_patches_japanese_conversion_delay_title">Delay before converting</string>
+    <string name="gboard_patches_japanese_conversion_delay_summary">How long typing must pause before the reading is converted</string>
+    <string name="gboard_patches_japanese_conversion_delay_value">%1$d ms</string>
+    <string name="gboard_patches_japanese_conversion_zenz_section">Zenz (on-device AI)</string>
+    <string name="gboard_patches_japanese_conversion_zenz_title">Reorder candidates by context</string>
+    <string name="gboard_patches_japanese_conversion_zenz_summary">Scores the top candidates with the bundled Zenz model using the text before the cursor, and moves a clearly better one to the front. Runs on this device only; the first use loads the model.</string>
 </resources>

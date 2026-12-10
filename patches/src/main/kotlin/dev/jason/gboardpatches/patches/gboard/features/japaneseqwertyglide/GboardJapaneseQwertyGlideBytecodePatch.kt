@@ -16,6 +16,7 @@ import dev.jason.gboardpatches.patches.gboard.features.japaneseqwertyglide.Gboar
 import dev.jason.gboardpatches.patches.gboard.features.japaneseqwertyglide.GboardJapaneseQwertyGlideTargets.MANAGER_DELEGATE_FIELD
 import dev.jason.gboardpatches.patches.gboard.features.japaneseqwertyglide.GboardJapaneseQwertyGlideTargets.MANAGER_HANDLER_INFOS_FIELD
 import dev.jason.gboardpatches.patches.gboard.features.japaneseqwertyglide.GboardJapaneseQwertyGlideTargets.VIEW_DEF_HANDLER_INFOS_FIELD
+import dev.jason.gboardpatches.patches.gboard.features.japaneseime.gboardJapaneseImeHooksBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.shared.GboardMethodTarget
 import dev.jason.gboardpatches.patches.gboard.shared.VerifiedTransformationPlan
 import dev.jason.gboardpatches.patches.gboard.shared.VerifiedTransformationState
@@ -37,7 +38,11 @@ internal val gboardJapaneseQwertyGlideBytecodePatch = bytecodePatch(
     description = "在日文 QWERTY ABC 模式解碼英文滑行詞彙、即時顯示候選並在確定後加入半形空格",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
-    dependsOn(gboardPatchesExtensionCarrierPatch, gboardJapaneseQwertyGlideSummaryPatch)
+    dependsOn(
+        gboardPatchesExtensionCarrierPatch,
+        gboardJapaneseQwertyGlideSummaryPatch,
+        gboardJapaneseImeHooksBytecodePatch,
+    )
 
     execute {
         JAPANESE_GLIDE_HOOKS.forEach { hook ->
@@ -113,7 +118,6 @@ private val READY_CALL = RuntimeCallId.JAPANESE_QWERTY_GLIDE_RUNTIME_OVERRIDE_GE
 private val INPUT_AREA_CALL = RuntimeCallId.JAPANESE_QWERTY_GLIDE_RUNTIME_OVERRIDE_INPUT_AREA
 private val EVENT_CALL = RuntimeCallId.JAPANESE_QWERTY_GLIDE_RUNTIME_HANDLE_HANDLER_EVENT
 private val SESSION_CALL = RuntimeCallId.JAPANESE_QWERTY_GLIDE_RUNTIME_ON_INPUT_SESSION_CHANGED
-private val CANDIDATE_ROW_AUGMENT_CALL = RuntimeCallId.JAPANESE_QWERTY_GLIDE_CANDIDATE_ROW_AUGMENT
 private val CANDIDATE_ROW_SELECT_CALL = RuntimeCallId.JAPANESE_QWERTY_GLIDE_CANDIDATE_ROW_SELECT
 
 // ppe.<init>: index 13 is `iput-object v2, p0, h` (a branch join point), so the delegate goes
@@ -293,23 +297,6 @@ internal val JAPANESE_GLIDE_HOOKS = listOf(
         },
     ),
     JapaneseGlideHook(
-        target = GboardJapaneseQwertyGlideTargets.japaneseImeEvent,
-        call = RuntimeCallId.JAPANESE_QWERTY_GLIDE_SPACING_OBSERVE_IME,
-        registerCount = 15,
-        delegateRange = 0..0,
-        isStockShape = { instructions ->
-            instructions.firstOrNull()?.isInvoke("INVOKE_VIRTUAL", "Lojj;->g()Lqey;", 14) == true &&
-                instructions[1].isRegisterOperation("MOVE_RESULT_OBJECT", 0) &&
-                instructions.last().isOpcode("RETURN")
-        },
-        isDelegateShape = { block ->
-            block[0].isInvoke("INVOKE_STATIC", abiReference(RuntimeCallId.JAPANESE_QWERTY_GLIDE_SPACING_OBSERVE_IME), 13, 14)
-        },
-        mutate = {
-            addInstructions(0, RuntimeCallEmitter.invoke(RuntimeCallId.JAPANESE_QWERTY_GLIDE_SPACING_OBSERVE_IME, "p0, p1"))
-        },
-    ),
-    JapaneseGlideHook(
         target = GboardJapaneseQwertyGlideTargets.mozcCommit,
         call = RuntimeCallId.JAPANESE_QWERTY_GLIDE_SPACING_APPEND_COMMIT,
         registerCount = 11,
@@ -332,31 +319,6 @@ internal val JAPANESE_GLIDE_HOOKS = listOf(
                 ${RuntimeCallEmitter.invoke(RuntimeCallId.JAPANESE_QWERTY_GLIDE_SPACING_APPEND_COMMIT, "p0, p1, p3")}
                 move-result-object p1
                 check-cast p1, Lmli;
-            """.trimIndent())
-        },
-    ),
-    JapaneseGlideHook(
-        target = GboardJapaneseQwertyGlideTargets.kanaCandidatesRender,
-        call = CANDIDATE_ROW_AUGMENT_CALL,
-        registerCount = 8,
-        delegateRange = 0..2,
-        isStockShape = { instructions ->
-            instructions.firstOrNull()?.isRegisterOperation("IGET_WIDE", 0, 4) == true &&
-                instructions.first().isFieldReference("${GboardJapaneseQwertyGlideTargets.KEYBOARD}->E:J") &&
-                instructions.count { it.isInvoke("INVOKE_VIRTUAL", GboardJapaneseQwertyGlideTargets.CANDIDATE_VIEW_SET, 0, 5, 6, 7) } == 1 &&
-                instructions.last().isOpcode("RETURN_VOID")
-        },
-        isDelegateShape = { block ->
-            block[0].isInvoke("INVOKE_STATIC", abiReference(CANDIDATE_ROW_AUGMENT_CALL), 4, 5) &&
-                block[1].isRegisterOperation("MOVE_RESULT_OBJECT", 5) &&
-                block[2].isRegisterOperation("CHECK_CAST", 5) && block[2].isReference("Ljava/util/List;")
-        },
-        mutate = {
-            // p1 (the candidate list) is replaced by the list with the glide alternatives inserted.
-            addInstructions(0, """
-                ${RuntimeCallEmitter.invoke(CANDIDATE_ROW_AUGMENT_CALL, "p0, p1")}
-                move-result-object p1
-                check-cast p1, Ljava/util/List;
             """.trimIndent())
         },
     ),
@@ -406,9 +368,9 @@ private fun sessionHook(
     mutate = { addInstructions(0, RuntimeCallEmitter.invoke(SESSION_CALL, "")) },
 )
 
-private const val CONTINUE_LABEL = "jasondev_continue_japanese_qwerty_glide"
+internal const val CONTINUE_LABEL = "jasondev_continue_japanese_qwerty_glide"
 
-private fun MutableMethod.addEntryInterceptor(smali: String) {
+internal fun MutableMethod.addEntryInterceptor(smali: String) {
     addInstructions(0, "nop")
     val continuation = checkNotNull(implementation).instructions[0]
     addInstructionsWithLabels(0, smali, ExternalLabel(CONTINUE_LABEL, continuation))

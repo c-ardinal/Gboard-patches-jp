@@ -80,13 +80,19 @@ final class GboardMozcComposition {
         return true;
     }
 
-    /** The IME's composing text, or "" when it has none. */
+    /**
+     * The IME's composing reading, or "" when it has none. While live conversion shows a
+     * conversion in place of the reading, this is still the reading Mozc is composing.
+     */
     static String composing(Object ime) throws ReflectiveOperationException {
         if (ime == null) {
             return "";
         }
         Object composing = invoke(field(ime, "d"), "a");
-        return composing instanceof String ? (String) composing : "";
+        return composing instanceof String
+                ? dev.jason.gboardpatches.extension.japaneseconversion.GboardLiveConversion
+                        .readingOf((String) composing)
+                : "";
     }
 
     private static void sendCommand(Object ime, int type, Map<String, Double> events)
