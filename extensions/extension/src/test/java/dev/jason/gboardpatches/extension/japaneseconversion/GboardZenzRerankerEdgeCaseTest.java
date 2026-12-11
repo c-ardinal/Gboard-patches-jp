@@ -175,6 +175,22 @@ public final class GboardZenzRerankerEdgeCaseTest {
         assertEquals("雑誌に", scorer.leftContexts.get(0));
     }
 
+    @Test
+    public void aLongCompositionKeepsTheCommittedTextAsContext() throws Exception {
+        StringBuilder composing = new StringBuilder();
+        for (int i = 0; i < 70; i++) {
+            composing.append('あ');
+        }
+        ime.setComposing(composing.toString());
+        ime.G.beforeCursor = "昨日、" + composing;
+
+        Scorer scorer = new Scorer(new float[] {0f, 0f});
+        List<Object> row = row("亜", "阿");
+        reranker(scorer, 1.0f).transform(render(row), row);
+        scorer.awaitCalls(1);
+        assertEquals("昨日、", scorer.leftContexts.get(0));
+    }
+
     private GboardZenzReranker reranker(Scorer scorer, float margin) {
         return new GboardZenzReranker(scorer, new ZenzRerankPolicy(margin));
     }
