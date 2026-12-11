@@ -41,6 +41,9 @@ jobs:
       - name: Build zenz native library and fetch model
         run: bash tools/zenz-native/build.sh
 
+      - name: Zenz scorer regression test (host)
+        run: bash tools/zenz-native/host-test.sh
+
       - name: Build and test
         env:
           GITHUB_ACTOR: ${{ github.repository_owner }}

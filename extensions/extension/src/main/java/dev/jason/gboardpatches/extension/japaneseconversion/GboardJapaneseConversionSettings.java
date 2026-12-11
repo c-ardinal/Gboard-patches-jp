@@ -53,6 +53,12 @@ public final class GboardJapaneseConversionSettings {
         return cached;
     }
 
+    /** Drops the cached snapshot, so the next {@link #current} reads storage again. */
+    static synchronized void invalidate() {
+        cached = OFF;
+        readAtMs = Long.MIN_VALUE;
+    }
+
     public static Values read(SharedPreferences preferences) {
         if (preferences == null) {
             return OFF;
