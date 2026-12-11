@@ -93,3 +93,5 @@ Android 用パッチバンドルのビルド：
 ## ライセンス
 
 [GNU General Public License v3.0](LICENSE) で公開しています。
+
+同梱しているサードパーティ製のモデル・ライブラリ（sumire-glide、Zenz、llama.cpp、QuickJS-ng など）の出典とライセンスは [NOTICE](NOTICE) に、ライセンス本文は [licenses/](licenses/) にあります。これらは `.mpp` に `third-party-notices/THIRD_PARTY_NOTICES.txt` として同梱され、パッチ適用後の APK にも `assets/gboard_patches/THIRD_PARTY_NOTICES.txt` としてコピーされます。
