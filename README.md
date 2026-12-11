@@ -58,6 +58,13 @@ Patches 設定画面の日本語訳はフォーク元のv4.5.0で正式対応さ
 - `~/.gradle/gradle.properties` へ `gpr.user` と `gpr.key` を記述
 - 環境変数 `GITHUB_ACTOR` と `GITHUB_TOKEN` を設定
 
+ローマ字グライドと Zenz の機能を含める場合は、Gradle の実行前に Android NDK を用意し（環境変数 `ANDROID_NDK_HOME` を設定）、以下のスクリプトでネイティブライブラリとモデルを準備します。いずれも bash で実行します（Windows では WSL や Git Bash を利用）。省略してもビルドは成功しますが、ローマ字グライドは簡易デコーダーで動作し、Zenz による候補の並べ替えは利用できません。
+
+```bash
+bash tools/sumire-native/build.sh   # sumire-glide（ローマ字グライド）
+bash tools/zenz-native/build.sh     # llama.cpp と zenz-v3.2-xsmall モデル（日本語変換）
+```
+
 Android 用パッチバンドルのビルド：
 
 ```powershell
