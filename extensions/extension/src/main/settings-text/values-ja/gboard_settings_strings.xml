@@ -1311,7 +1311,7 @@
     <string name="gboard_patches_extended_dictionary_error_input_too_large">選択したファイルの展開後サイズが合計 %1$d MB を超過しています。</string>
     <string name="gboard_patches_extended_dictionary_error_too_many">選択したファイルの単語数が合計 %1$d 語を超過しています。</string>
     <string name="gboard_patches_extended_dictionary_error_unreadable">ファイルを読み込めませんでした。</string>
-    <string name="gboard_patches_japanese_conversion_title">日本語変換（試験運用）</string>
+    <string name="gboard_patches_japanese_conversion_title">日本語変換</string>
     <string name="gboard_patches_japanese_conversion_summary">ライブ変換と Zenz による文脈を考慮した候補の並べ替え</string>
     <string name="gboard_patches_japanese_conversion_reset">リセット</string>
     <string name="gboard_patches_japanese_conversion_live_section">ライブ変換</string>
