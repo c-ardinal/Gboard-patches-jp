@@ -19,3 +19,39 @@ provided that such references:
 - Are accurate, factual, and non-misleading;
 - Do not suggest authorship by the Morphe project; and
 - Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+Third-party components
+======================
+
+sumire-glide
+------------
+
+Japanese romaji glide decoding uses the sumire-glide inference runtime and models
+by KazumaProject (https://github.com/KazumaProject/sumire-glide).
+
+- Runtime source (third_party/sumire-glide) and model sumire_glide_v1.sgm:
+  Apache License 2.0
+- Reading language model sumire_kana_v1.slm
+  (https://huggingface.co/datasets/KazumaNaka/sumire-glide-ja-synth):
+  CC BY-SA 4.0, derived from Mozc, Wikipedia, NEologd, JMdict and other sources
+  listed in third_party/sumire-glide/THIRD-PARTY-NOTICES.md
+
+zenz and llama.cpp
+------------------
+
+The experimental Japanese Conversion patch bundles, as APK assets prepared by
+tools/zenz-native/build.sh:
+
+- zenz-v3.2-xsmall (ggml-model-Q5_K_M.gguf) by Miwa-Keita
+  (https://huggingface.co/Miwa-Keita/zenz-v3.2-xsmall-gguf): CC BY-SA 4.0
+- llama.cpp v1.1.1 by the ggml authors (https://github.com/ggml-org/llama.cpp),
+  statically linked into libgboardpatches_zenz.so: MIT License
+
+Zenz evaluation set
+-------------------
+
+tools/zenz-eval/cases.tsv (test data only; not bundled in the APK) is derived from
+aozorabunko-clean by GLOBIS University
+(https://huggingface.co/datasets/globis-university/aozorabunko-clean): CC BY 4.0.
+The underlying Aozora Bunko texts are in the public domain. Readings and homophone
+candidates were generated with SudachiPy and SudachiDict (Apache License 2.0).
