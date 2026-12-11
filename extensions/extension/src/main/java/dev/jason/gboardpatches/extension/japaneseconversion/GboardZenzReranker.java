@@ -60,7 +60,10 @@ final class GboardZenzReranker implements CandidateTransformer {
         String beforeCursor;
         try {
             composing = GboardJapaneseImeAccess.composing(render.ime);
-            beforeCursor = GboardJapaneseImeAccess.textBeforeCursor(render.ime, CONTEXT_LOOKBACK);
+            // The fetched text includes the composition, so ask for it on top of the context window;
+            // otherwise a long composition fills the window and its tail is taken for context.
+            beforeCursor = GboardJapaneseImeAccess.textBeforeCursor(
+                    render.ime, CONTEXT_LOOKBACK + composing.length());
         } catch (ReflectiveOperationException failure) {
             return candidates;
         }
