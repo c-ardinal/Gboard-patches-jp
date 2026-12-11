@@ -14,7 +14,7 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
-/** Settings screen of the experimental Japanese conversion features (live conversion, Zenz). */
+/** Settings screen of the Japanese conversion features (live conversion, Zenz). */
 public final class GboardJapaneseConversionSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
     private final String entryTitle;

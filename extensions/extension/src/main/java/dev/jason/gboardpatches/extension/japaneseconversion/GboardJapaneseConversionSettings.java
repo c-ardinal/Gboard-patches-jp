@@ -7,7 +7,7 @@ import android.os.SystemClock;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 
 /**
- * Settings of the experimental Japanese conversion features (all off by default). The keyboard
+ * Settings of the Japanese conversion features (all off by default). The keyboard
  * reads them at most once a second, so a change applies without restarting Gboard.
  */
 public final class GboardJapaneseConversionSettings {

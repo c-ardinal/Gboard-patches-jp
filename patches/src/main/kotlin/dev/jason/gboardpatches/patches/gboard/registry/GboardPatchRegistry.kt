@@ -882,8 +882,8 @@ val gboardJapaneseQwertyGlidePatch = gboardPublicResourcePatch(
 val gboardJapaneseConversionPatch = gboardPublicResourcePatch(
     featureId = "japanese_conversion",
     name = "Japanese Conversion",
-    description = "日文輸入的實驗性變換功能：停頓後以第一候選即時顯示變換結果（即時變換），並以內建 Zenz 模型依游標前文重新排序候選（皆預設關閉，於設定中開啟）\n" +
-        "Experimental Japanese conversion: live conversion shows the first candidate after a typing pause, " +
+    description = "日文輸入的變換輔助功能：停頓後以第一候選即時顯示變換結果（即時變換），並以內建 Zenz 模型依游標前文重新排序候選（皆預設關閉，於設定中開啟）\n" +
+        "Japanese conversion: live conversion shows the first candidate after a typing pause, " +
         "and the bundled Zenz model reorders candidates by the text before the cursor. " +
         "Both are off until enabled in the settings.",
     default = false,
