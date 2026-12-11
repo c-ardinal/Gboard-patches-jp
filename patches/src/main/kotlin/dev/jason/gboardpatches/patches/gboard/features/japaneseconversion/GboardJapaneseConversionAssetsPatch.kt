@@ -2,6 +2,7 @@ package dev.jason.gboardpatches.patches.gboard.features.japaneseconversion
 
 import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.resourcePatch
+import dev.jason.gboardpatches.patches.gboard.shared.gboardThirdPartyNoticesPatch
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import java.util.logging.Logger
 
@@ -14,6 +15,9 @@ internal val gboardJapaneseConversionAssetsPatch = resourcePatch(
     description = "複製 Zenz（日文變換 AI）函式庫與模型到 target APK 的 assets。",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
+
+    // The zenz model (CC BY-SA 4.0) and llama.cpp (MIT) need their notices in the APK.
+    dependsOn(gboardThirdPartyNoticesPatch)
 
     finalize {
         copyZenzAssets()

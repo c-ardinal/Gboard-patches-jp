@@ -8,6 +8,10 @@
   * **Reorder candidates by context**: the bundled Zenz model (zenz-v3.2-xsmall) scores the top candidates using the text before the cursor and moves a clearly better one to the front. It runs on the device only (arm64-v8a) and adds about 21 MB to the app.
 * **Gboard:** **Extended Dictionary**: pick several dictionary files (.txt or .zip) at once to import them together, up to 1,000,000 words per import. Large dictionaries are imported in batches of 100,000 words with overall progress and remaining time, and if the import is cancelled or fails, the words added so far are kept.
 
+### 🐛 Bug Fixes
+
+* **Gboard:** include the license texts of the bundled third-party components (sumire-glide, llama.cpp, the Zenz model, QuickJS-ng, and Gson) in the patch bundle and in the patched app (`assets/gboard_patches/THIRD_PARTY_NOTICES.txt`).
+
 ## [5.0.0-jp.1](https://github.com/c-ardinal/Gboard-patches-jp/compare/v5.0.0...v5.0.0-jp.1) (2026-12-09)
 
 ### ✨ New Features
