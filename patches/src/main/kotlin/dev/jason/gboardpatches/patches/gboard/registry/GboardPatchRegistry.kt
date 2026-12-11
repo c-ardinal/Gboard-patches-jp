@@ -61,6 +61,9 @@ import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardInline
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardInlineSuggestionsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardKeyShapeSelectionFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardKeyShapeSelectionFlagValuePatch
+import dev.jason.gboardpatches.patches.gboard.features.japaneseconversion.gboardJapaneseConversionAssetsPatch
+import dev.jason.gboardpatches.patches.gboard.features.japaneseconversion.gboardJapaneseConversionFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.japaneseime.gboardJapaneseImeHooksBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.japaneseqwertyglide.gboardJapaneseQwertyGlideBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.lanftp.gboardLanFtpFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.lanftp.gboardLanFtpManifestPatch
@@ -876,6 +879,26 @@ val gboardJapaneseQwertyGlidePatch = gboardPublicResourcePatch(
 }
 
 @Suppress("unused")
+val gboardJapaneseConversionPatch = gboardPublicResourcePatch(
+    featureId = "japanese_conversion",
+    name = "Japanese Conversion",
+    description = "日文輸入的實驗性變換功能：停頓後以第一候選即時顯示變換結果（即時變換），並以內建 Zenz 模型依游標前文重新排序候選（皆預設關閉，於設定中開啟）\n" +
+        "Experimental Japanese conversion: live conversion shows the first candidate after a typing pause, " +
+        "and the bundled Zenz model reorders candidates by the text before the cursor. " +
+        "Both are off until enabled in the settings.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardJapaneseConversionFeatureMarkerPatch,
+        gboardJapaneseConversionAssetsPatch,
+        gboardJapaneseImeHooksBytecodePatch,
+    )
+}
+
+@Suppress("unused")
 val gboardZhuyinBottomRowWeightPatch = gboardPublicResourcePatch(
     featureId = "zhuyin_bottom_row_key_sizes",
     name = "Zhuyin Bottom Row Key Sizes",
@@ -1009,6 +1032,7 @@ object GboardPublishedPatchCatalog {
         gboardSettingsHomepagePatch,
         gboardLatinGlobeKeyIgnoreIntervalPatch,
         gboardJapaneseQwertyGlidePatch,
+        gboardJapaneseConversionPatch,
         gboardZhuyinBottomRowWeightPatch,
         gboardPackageRenamePatch,
         gboardSignatureBypassPatch,

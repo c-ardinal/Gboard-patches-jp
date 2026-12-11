@@ -1311,4 +1311,16 @@
     <string name="gboard_patches_extended_dictionary_error_input_too_large">選択したファイルの展開後サイズが合計 %1$d MB を超過しています。</string>
     <string name="gboard_patches_extended_dictionary_error_too_many">選択したファイルの単語数が合計 %1$d 語を超過しています。</string>
     <string name="gboard_patches_extended_dictionary_error_unreadable">ファイルを読み込めませんでした。</string>
+    <string name="gboard_patches_japanese_conversion_title">日本語変換（試験運用）</string>
+    <string name="gboard_patches_japanese_conversion_summary">ライブ変換と Zenz による文脈を考慮した候補の並べ替え</string>
+    <string name="gboard_patches_japanese_conversion_reset">リセット</string>
+    <string name="gboard_patches_japanese_conversion_live_section">ライブ変換</string>
+    <string name="gboard_patches_japanese_conversion_live_title">ライブ変換</string>
+    <string name="gboard_patches_japanese_conversion_live_summary">入力が止まると、読みを第一候補で変換して表示します。Enter で確定し、続けて入力すると読みの入力に戻ります。</string>
+    <string name="gboard_patches_japanese_conversion_delay_title">変換までの待ち時間</string>
+    <string name="gboard_patches_japanese_conversion_delay_summary">入力が止まってから読みを変換するまでの時間</string>
+    <string name="gboard_patches_japanese_conversion_delay_value">%1$d ミリ秒</string>
+    <string name="gboard_patches_japanese_conversion_zenz_section">Zenz（端末内 AI）</string>
+    <string name="gboard_patches_japanese_conversion_zenz_title">文脈で候補を並べ替える</string>
+    <string name="gboard_patches_japanese_conversion_zenz_summary">カーソルより前の文章を使い、同梱の Zenz モデルで上位の候補を採点して、明らかに良い候補を先頭に移します。処理はこの端末内だけで行い、初回はモデルの読み込みに時間がかかります。</string>
 </resources>
