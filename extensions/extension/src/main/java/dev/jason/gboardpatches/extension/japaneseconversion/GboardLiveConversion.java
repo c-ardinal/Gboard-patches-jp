@@ -77,6 +77,10 @@ public final class GboardLiveConversion implements CandidateObserver {
                 show(firstText, first);
             } else if (first != null && firstText != null && firstText.equals(shown)) {
                 candidate = first;
+            } else if (first != null && reading.equals(firstText)) {
+                // Zenz put the reading itself first: show the reading again, so Enter goes to
+                // Mozc and the superseded conversion is neither shown nor committed.
+                restoreReading();
             }
             return;
         }
@@ -133,6 +137,17 @@ public final class GboardLiveConversion implements CandidateObserver {
         } catch (ReflectiveOperationException failure) {
             Log.w(GboardJapaneseCandidatePipeline.TAG, "live conversion: show failed", failure);
             reset();
+        }
+    }
+
+    private void restoreReading() {
+        Object currentIme = ime;
+        String text = reading;
+        reset();
+        try {
+            GboardJapaneseImeAccess.showComposing(currentIme, text);
+        } catch (ReflectiveOperationException failure) {
+            Log.w(GboardJapaneseCandidatePipeline.TAG, "live conversion: restore failed", failure);
         }
     }
 

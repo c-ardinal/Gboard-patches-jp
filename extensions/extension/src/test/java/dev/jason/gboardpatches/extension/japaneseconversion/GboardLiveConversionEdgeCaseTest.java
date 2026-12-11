@@ -101,6 +101,17 @@ public final class GboardLiveConversionEdgeCaseTest {
     }
 
     @Test
+    public void aZenzReorderPuttingTheReadingFirstShowsTheReadingAgain() {
+        showKyou();
+
+        // Zenz moved the unconverted reading to the front while 今日 is on screen.
+        render(FakeJapaneseIme.mozc("きょう", "きょう"), FakeJapaneseIme.mozc("今日", "きょう"));
+        assertEquals("きょう", ime.composing());
+        assertFalse(live.onKey(ime, new FakeJapaneseIme.KeyEvent(ENTER)));
+        assertTrue(ime.committed.isEmpty());
+    }
+
+    @Test
     public void aReRenderWithTheSameFirstCandidateKeepsItAndCommitsTheNewObject() {
         showKyou();
 
