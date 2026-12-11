@@ -43,3 +43,14 @@ target_link_options(gboardpatches_zenz PRIVATE -Wl,--build-id=sha1 -Wl,--gc-sect
 if(ANDROID)
     target_link_libraries(gboardpatches_zenz PRIVATE log)
 endif()
+
+# Host-only regression test of the scorer (tools/zenz-native/host-test.sh).
+option(ZENZ_BUILD_TESTS "Build the zenz regression test executable" OFF)
+if(ZENZ_BUILD_TESTS AND NOT ANDROID)
+    add_executable(zenz_regression_test zenz_core.cpp test/zenz_regression_test.cpp)
+    target_include_directories(zenz_regression_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(zenz_regression_test PRIVATE llama)
+    add_executable(zenz_eval zenz_core.cpp test/zenz_eval.cpp)
+    target_include_directories(zenz_eval PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(zenz_eval PRIVATE llama)
+endif()

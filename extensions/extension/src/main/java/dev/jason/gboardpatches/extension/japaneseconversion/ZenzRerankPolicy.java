@@ -6,8 +6,12 @@ package dev.jason.gboardpatches.extension.japaneseconversion;
  * stay as they are.
  */
 final class ZenzRerankPolicy {
-    /** Log-probability lead (nats) the zenz choice needs over Mozc's first candidate. */
-    static final float DEFAULT_MARGIN = 1.0f;
+    /**
+     * Log-probability lead (nats) the zenz choice needs over Mozc's first candidate. Chosen from
+     * tools/zenz-eval (1.0: +0.9% net, 5.8% harmed; 2.0: +2.1% net, 3.6% harmed); keep
+     * tools/zenz-native/host-test.sh on the same value.
+     */
+    static final float DEFAULT_MARGIN = 2.0f;
 
     private final float margin;
 

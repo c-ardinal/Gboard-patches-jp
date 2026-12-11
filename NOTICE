@@ -46,3 +46,12 @@ tools/zenz-native/build.sh:
   (https://huggingface.co/Miwa-Keita/zenz-v3.2-xsmall-gguf): CC BY-SA 4.0
 - llama.cpp v1.1.1 by the ggml authors (https://github.com/ggml-org/llama.cpp),
   statically linked into libgboardpatches_zenz.so: MIT License
+
+Zenz evaluation set
+-------------------
+
+tools/zenz-eval/cases.tsv (test data only; not bundled in the APK) is derived from
+aozorabunko-clean by GLOBIS University
+(https://huggingface.co/datasets/globis-university/aozorabunko-clean): CC BY 4.0.
+The underlying Aozora Bunko texts are in the public domain. Readings and homophone
+candidates were generated with SudachiPy and SudachiDict (Apache License 2.0).
