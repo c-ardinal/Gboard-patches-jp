@@ -1223,6 +1223,9 @@
     <string name="gboard_patches_second_toolbar_toggle_ap_title">Botão de alternância na barra</string>
     <string name="gboard_patches_second_toolbar_toggle_ap_summary">Adiciona um botão à barra principal do Gboard para mostrar ou ocultar a segunda linha na hora sem fechar o teclado.</string>
     <string name="gboard_patches_second_toolbar_toggle_ap_label">Segunda barra</string>
+    <string name="gboard_patches_second_toolbar_auto_close_title">Fechar automaticamente ao tocar</string>
+    <string name="gboard_patches_second_toolbar_auto_close_summary">Oculta a segunda barra depois de tocar em um dos botões dela. Para alternar pelo teclado, adicione “Fixar” em Editar botões.</string>
+    <string name="gboard_patches_second_toolbar_pin_label">Fixar segunda barra</string>
     <string name="gboard_patches_second_toolbar_edit_buttons_title">Editar botões</string>
     <string name="gboard_patches_second_toolbar_position_title">Posição da linha</string>
     <string name="gboard_patches_second_toolbar_position_summary">Escolha se a segunda barra aparece acima ou abaixo da barra principal.</string>
@@ -1258,4 +1261,15 @@
     <string name="gboard_patches_hide_long_press_accents_presets_title">Predefinições de idioma</string>
     <string name="gboard_patches_hide_long_press_accents_presets_summary">Preencher a lista a partir de um ou mais idiomas comuns</string>
     <string name="gboard_patches_hide_long_press_accents_presets_apply">Aplicar</string>
+    <string name="gboard_patches_show_all_emoji_title">Mostrar todos os emojis</string>
+    <string name="gboard_patches_show_all_emoji_summary">Mantém no painel os emojis que a fonte do sistema não consegue mostrar.</string>
+    <string name="gboard_patches_show_all_emoji_help">O Gboard oculta os emojis que a fonte do sistema não consegue mostrar. Com esta opção ativada, eles ficam no painel e geralmente aparecem como caixas vazias. Talvez a pessoa que recebe veja os emojis normalmente.</string>
+    <string name="gboard_patches_show_all_emoji_missing_title">Emojis ausentes na fonte do sistema</string>
+    <string name="gboard_patches_show_all_emoji_missing_count">Ausentes: %1$d de %2$d</string>
+    <string name="gboard_patches_show_all_emoji_missing_variants">Incluindo tons de pele e outras variantes: %1$d</string>
+    <string name="gboard_patches_show_all_emoji_neighbors">O emoji ausente fica no meio, entre os emojis vizinhos no painel.</string>
+    <string name="gboard_patches_show_all_emoji_none_missing">A fonte do sistema consegue mostrar todos os emojis do Gboard.</string>
+    <string name="gboard_patches_show_all_emoji_checking">Verificando a fonte do sistema…</string>
+    <string name="gboard_patches_show_all_emoji_unavailable">Não foi possível ler a lista de emojis do Gboard.</string>
+    <string name="gboard_patches_show_all_emoji_image_source">Imagens: Google Noto Emoji.</string>
 </resources>
