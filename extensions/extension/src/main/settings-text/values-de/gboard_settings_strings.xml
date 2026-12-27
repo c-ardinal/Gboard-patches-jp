@@ -1223,6 +1223,9 @@
     <string name="gboard_patches_second_toolbar_toggle_ap_title">Umschalttaste in der Symbolleiste</string>
     <string name="gboard_patches_second_toolbar_toggle_ap_summary">Fügt der Gboard-Symbolleiste eine Taste hinzu, um die zweite Zeile sofort ein- oder auszublenden, ohne die Tastatur zu schließen.</string>
     <string name="gboard_patches_second_toolbar_toggle_ap_label">Zweite Leiste</string>
+    <string name="gboard_patches_second_toolbar_auto_close_title">Nach Tippen automatisch schließen</string>
+    <string name="gboard_patches_second_toolbar_auto_close_summary">Blendet die zweite Leiste nach dem Tippen auf eine ihrer Schaltflächen aus. Mit „Anheften“ unter „Schaltflächen bearbeiten“ lässt sich das direkt auf der Tastatur umschalten.</string>
+    <string name="gboard_patches_second_toolbar_pin_label">Zweite Leiste anheften</string>
     <string name="gboard_patches_second_toolbar_edit_buttons_title">Schaltflächen bearbeiten</string>
     <string name="gboard_patches_second_toolbar_position_title">Position der Leiste</string>
     <string name="gboard_patches_second_toolbar_position_summary">Legt fest, ob die zweite Symbolleiste über oder unter der Hauptleiste erscheint.</string>
@@ -1258,4 +1261,15 @@
     <string name="gboard_patches_hide_long_press_accents_presets_title">Sprachvorlagen</string>
     <string name="gboard_patches_hide_long_press_accents_presets_summary">Liste aus einer oder mehreren gängigen Sprachen füllen</string>
     <string name="gboard_patches_hide_long_press_accents_presets_apply">Übernehmen</string>
+    <string name="gboard_patches_show_all_emoji_title">Alle Emojis anzeigen</string>
+    <string name="gboard_patches_show_all_emoji_summary">Emojis im Bereich behalten, die die Systemschriftart nicht darstellen kann.</string>
+    <string name="gboard_patches_show_all_emoji_help">Gboard blendet Emojis aus, die die Systemschriftart nicht darstellen kann. Wenn diese Option aktiviert ist, bleiben sie im Emoji-Bereich und erscheinen meist als leere Kästchen. Beim Empfänger werden sie möglicherweise richtig angezeigt.</string>
+    <string name="gboard_patches_show_all_emoji_missing_title">In der Systemschriftart fehlende Emojis</string>
+    <string name="gboard_patches_show_all_emoji_missing_count">Fehlend: %1$d von %2$d</string>
+    <string name="gboard_patches_show_all_emoji_missing_variants">Einschließlich Hauttönen und anderer Varianten: %1$d</string>
+    <string name="gboard_patches_show_all_emoji_neighbors">In der Mitte steht das fehlende Emoji, links und rechts seine Nachbarn im Emoji-Bereich.</string>
+    <string name="gboard_patches_show_all_emoji_none_missing">Die Systemschriftart kann alle Emojis von Gboard darstellen.</string>
+    <string name="gboard_patches_show_all_emoji_checking">Systemschriftart wird geprüft…</string>
+    <string name="gboard_patches_show_all_emoji_unavailable">Die Emoji-Liste von Gboard kann nicht gelesen werden.</string>
+    <string name="gboard_patches_show_all_emoji_image_source">Bilder: Google Noto Emoji.</string>
 </resources>

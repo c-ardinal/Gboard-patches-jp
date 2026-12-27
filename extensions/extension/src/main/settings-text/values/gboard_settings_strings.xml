@@ -1223,6 +1223,9 @@
     <string name="gboard_patches_second_toolbar_toggle_ap_title">Toolbar toggle button</string>
     <string name="gboard_patches_second_toolbar_toggle_ap_summary">Add a toggle button to Gboard\'s primary toolbar to instantly show or hide the second row without closing the keyboard.</string>
     <string name="gboard_patches_second_toolbar_toggle_ap_label">Second toolbar</string>
+    <string name="gboard_patches_second_toolbar_auto_close_title">Auto-close after tap</string>
+    <string name="gboard_patches_second_toolbar_auto_close_summary">Hide the second toolbar after you tap one of its buttons. To switch this from the keyboard, add “Pin” in Edit toolbar buttons.</string>
+    <string name="gboard_patches_second_toolbar_pin_label">Pin second toolbar</string>
     <string name="gboard_patches_second_toolbar_edit_buttons_title">Edit toolbar buttons</string>
     <string name="gboard_patches_second_toolbar_position_title">Row position</string>
     <string name="gboard_patches_second_toolbar_position_summary">Choose whether the second toolbar appears above or below Gboard\'s primary toolbar.</string>
@@ -1258,6 +1261,17 @@
     <string name="gboard_patches_hide_long_press_accents_presets_title">Language presets</string>
     <string name="gboard_patches_hide_long_press_accents_presets_summary">Fill the kept list from one or more common languages</string>
     <string name="gboard_patches_hide_long_press_accents_presets_apply">Apply</string>
+    <string name="gboard_patches_show_all_emoji_title">Show All Emoji</string>
+    <string name="gboard_patches_show_all_emoji_summary">Keep emoji that the system font can\'t draw in the emoji panel.</string>
+    <string name="gboard_patches_show_all_emoji_help">Gboard hides emoji that the system font can\'t draw. When this is on, they stay in the emoji panel and usually appear as empty boxes. The person you send them to may see them normally.</string>
+    <string name="gboard_patches_show_all_emoji_missing_title">Emoji missing from the system font</string>
+    <string name="gboard_patches_show_all_emoji_missing_count">Missing: %1$d of %2$d</string>
+    <string name="gboard_patches_show_all_emoji_missing_variants">Including skin tones and other variants: %1$d</string>
+    <string name="gboard_patches_show_all_emoji_neighbors">The missing emoji is in the middle, between its neighbors in the emoji panel.</string>
+    <string name="gboard_patches_show_all_emoji_none_missing">The system font can draw every emoji in Gboard.</string>
+    <string name="gboard_patches_show_all_emoji_checking">Checking the system font…</string>
+    <string name="gboard_patches_show_all_emoji_unavailable">Can\'t read the emoji list in Gboard.</string>
+    <string name="gboard_patches_show_all_emoji_image_source">Images: Google Noto Emoji.</string>
     <!-- Gboard-patches-jp: fork-only entries below. Keep them at the end of the file. -->
     <string name="gboard_patches_about_japanese_maintainer_title">Japanese fork</string>
     <string name="gboard_patches_extended_dictionary_title">Extended Dictionary</string>

@@ -1223,6 +1223,9 @@
     <string name="gboard_patches_second_toolbar_toggle_ap_title">Araç çubuğu açma/kapama düğmesi</string>
     <string name="gboard_patches_second_toolbar_toggle_ap_summary">Klavyeyi kapatmadan ikinci satırı anında göstermek veya gizlemek için Gboard ana araç çubuğuna bir düğme ekler.</string>
     <string name="gboard_patches_second_toolbar_toggle_ap_label">İkinci çubuk</string>
+    <string name="gboard_patches_second_toolbar_auto_close_title">Dokunduktan sonra otomatik kapat</string>
+    <string name="gboard_patches_second_toolbar_auto_close_summary">İkinci çubuktaki bir düğmeye dokunduktan sonra ikinci çubuğu gizler. Bunu klavyeden değiştirmek için Düğmeleri düzenle bölümünde “Sabitle” düğmesini ekleyin.</string>
+    <string name="gboard_patches_second_toolbar_pin_label">İkinci çubuğu sabitle</string>
     <string name="gboard_patches_second_toolbar_edit_buttons_title">Düğmeleri düzenle</string>
     <string name="gboard_patches_second_toolbar_position_title">Satır konumu</string>
     <string name="gboard_patches_second_toolbar_position_summary">İkinci araç çubuğunun ana çubuğun üstünde mi altında mı görüneceğini seçin.</string>
@@ -1258,4 +1261,15 @@
     <string name="gboard_patches_hide_long_press_accents_presets_title">Dil ön ayarları</string>
     <string name="gboard_patches_hide_long_press_accents_presets_summary">Bir veya daha fazla yaygın dilden listeyi doldurun</string>
     <string name="gboard_patches_hide_long_press_accents_presets_apply">Uygula</string>
+    <string name="gboard_patches_show_all_emoji_title">Tüm emojileri göster</string>
+    <string name="gboard_patches_show_all_emoji_summary">Sistem yazı tipinin gösteremediği emojileri panelde tutar.</string>
+    <string name="gboard_patches_show_all_emoji_help">Gboard, sistem yazı tipinin gösteremediği emojileri gizler. Bu ayar etkinleştirildiğinde bu emojiler panelde kalır ve genellikle boş kutu olarak görünür. Alıcı bunları normal görebilir.</string>
+    <string name="gboard_patches_show_all_emoji_missing_title">Sistem yazı tipinde bulunmayan emojiler</string>
+    <string name="gboard_patches_show_all_emoji_missing_count">Eksik: %1$d / %2$d</string>
+    <string name="gboard_patches_show_all_emoji_missing_variants">Ten renkleri ve diğer varyantlar dahil: %1$d</string>
+    <string name="gboard_patches_show_all_emoji_neighbors">Ortadaki eksik emojidir; yanlarındakiler emoji panelindeki komşularıdır.</string>
+    <string name="gboard_patches_show_all_emoji_none_missing">Sistem yazı tipi, Gboard\'daki tüm emojileri gösterebilir.</string>
+    <string name="gboard_patches_show_all_emoji_checking">Sistem yazı tipi kontrol ediliyor…</string>
+    <string name="gboard_patches_show_all_emoji_unavailable">Gboard\'un emoji listesi okunamıyor.</string>
+    <string name="gboard_patches_show_all_emoji_image_source">Resimler: Google Noto Emoji.</string>
 </resources>
