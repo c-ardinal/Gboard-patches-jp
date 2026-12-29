@@ -1,3 +1,395 @@
+## [5.3.0-jp.1](https://github.com/c-ardinal/Gboard-patches-jp/compare/v5.3.0...v5.3.0-jp.1) (2026-12-29)
+
+### ✨ New Features
+
+* **Gboard:** expand **Simple Calculator** with more supported expressions, higher precision, and improved suggestions. ([#313](https://github.com/jasonwu1994/Gboard-patches/issues/313))
+  * Support percentages and consecutive discounts, such as `350×15%` and `100-10%-10%`.
+  * Support powers (`^`, `**`), squares (`²`), cubes (`³`), square roots (`√`), pi (`π`), and implicit multiplication such as `2π` and `3(2+5)`.
+  * Support full-width numbers and operators, thousands separators, scientific notation, and additional multiplication symbols (`⋅`, `x`, `X`).
+  * Increase result precision from 3 to 6 decimal places for displayed, copied, and inserted answers. Very small nonzero results now use scientific notation instead of rounding to zero.
+  * Improve expression recognition after regular text and punctuation. Complete dates are ignored unless followed by `=` or `＝`.
+  * Add a **×** button to dismiss the current calculator suggestion without changing the input or disabling the calculator.
+  * Refine the suggestion layout with smaller rounded corners, balanced vertical spacing, and more room for long answers.
+  * Add a searchable **Supported range and limits** page with 11 topics and 28 examples, available in all 13 built-in languages.
+  * Reduce unnecessary calculations, editor reads, and suggestion redraws during typing.
+* **Gboard:** add **Show All Emoji**. Gboard hides emoji that your system font can't draw; turn this on to keep them in the emoji panel.
+  * These emoji usually appear as empty boxes on your device, but the person you send them to may see them normally.
+  * The settings page shows how many emoji your device is missing, what they look like, and which emoji sit next to them in the panel, so you can tell the boxes apart. This list is available even when the feature is off.
+  * Off by default. Restart Gboard after turning it on or off.
+  * Emoji images are downloaded from Google Noto Emoji when you open the settings page. If a download fails, only the code point is shown.
+* **Gboard:** **Second Toolbar Row**: add **Auto-close after tap**. When it is on, tapping a button on the second toolbar row hides the row.
+  * Add **Pin second toolbar** in **Edit toolbar buttons** to switch this right from the keyboard: a filled pin keeps the row open, an outlined pin hides it after a tap.
+* **Gboard:** **Frosted Glass**: the emoji, GIF and sticker pages now get the Frosted Glass effect too.
+  * The bottom toolbar follows **Background transparency**, like the keyboard background.
+  * The tabs on the bottom toolbar and the search box and back button in the top-left corner follow **Key transparency**, like the keys. The selected tab keeps the theme's accent color.
+
+### 🐛 Bug Fixes
+
+* **Gboard:** **Select all when nothing is selected**: fix an issue where copying or cutting in some apps would only select all text on the first attempt, requiring a second attempt to actually copy or cut. ([#312](https://github.com/jasonwu1994/Gboard-patches/issues/312))
+  * Applies to toolbar buttons, long-press shortcuts, and globe-key drag gestures.
+  * Pending copy or cut actions are now canceled if you switch input fields, change the selection, or perform another editing action, preventing unintended changes.
+* **Gboard:** **Simple Calculator**: fix an issue where quickly tapping a long expression could fail to insert the result.
+* **Gboard:** prevent calculator results from being appended when an app rejects text deletion or the input field changes.
+* **Gboard:** prevent calculator suggestions from reading password fields or using incomplete text returned by some apps.
+* **Gboard:** fix patching failures (`Helper assembler already supplied exception metadata`) affecting **Advanced Voice Typing** and other patches on **Morphe Manager 2.14.0-dev.1** (which bundles **Morphe Patcher 2.10.0-dev.1**). ([#320](https://github.com/jasonwu1994/Gboard-patches/issues/320))
+  * Automatically handle exception metadata provided by newer versions of Morphe Patcher while maintaining backward compatibility with earlier versions.
+* **Gboard:** **Clipboard Enhancements**: fix an issue where newly copied items would no longer appear in the **Recent** section and Gboard could crash when pinning additional items after exceeding 100 pinned items. ([#317](https://github.com/jasonwu1994/Gboard-patches/issues/317))
+  * **Max count** now applies exclusively to unpinned items. Pinned items no longer count toward this limit.
+  * Fix an issue where automatic clipboard cleanup could unexpectedly delete pinned items.
+  * Applies to all **Max count** options, including **100 (Default)**, **Custom**, and **Infinite**.
+* **Gboard:** **Backup & Restore**: fix the clipboard suggestion no longer appearing above the keyboard after importing **Gboard settings** from a Gboard personal data backup.
+  * Exported Gboard settings no longer include the time of the last clipboard suggestion you tapped, so a backup can't hide clips you copy later.
+  * If clipboard suggestions are already missing, import a backup again with **Gboard settings** selected, then tap **Restart Gboard** on the result page. Older backups that still contain this time work too.
+* **Gboard:** **Clipboard**: fix a just-copied clip staying in "Recent" after you pin it, while the "Pinned" section stays empty.
+* **Gboard:** `AI Writing Tools`: fix every writing tool showing "Can't use this tool right now" when the Gboard server backend is selected.
+* **Gboard:** `Inline Suggestions`: fix the gray inline completion still not appearing after **Text correction > Smart Compose** is turned on.
+* **Gboard:** `Signature Bypass`: fix the landscape keyboard on Android 15 and later leaving an empty strip beside the camera cutout.
+* **Gboard:** **Frosted Glass**: fix the keyboard losing the Frosted Glass effect after switching to one-handed mode.
+  * The empty area beside the keyboard is now tinted too, without drawing the keyboard body's border.
+  * The side buttons now follow **Key transparency** like the keys.
+  * Full-width keyboards keep the theme's rounded corners.
+
+### ✨ 新功能
+
+* **Gboard:** 擴充**簡易計算機**，支援更多算式、提高計算結果精度，並改善推薦列的操作體驗。([#313](https://github.com/jasonwu1994/Gboard-patches/issues/313))
+  * 支援百分比與連續折扣，例如 `350×15%`、`100-10%-10%`。
+  * 支援次方（`^`、`**`）、平方（`²`）、立方（`³`）、平方根（`√`）、圓周率（`π`）及隱式乘法，例如 `2π`、`3(2+5)`。
+  * 支援全形數字與運算符號、千分位、科學記號及更多乘法符號（`⋅`、`x`、`X`）。
+  * 顯示、複製及輸入的計算結果從最多 3 位小數提高至 6 位。極小的非零結果會以科學記號顯示，避免四捨五入後變成零。
+  * 改善一般文字及標點符號後的算式辨識。完整日期不會自動觸發計算，除非在末尾加上 `=` 或 `＝`。
+  * 新增 **×** 關閉按鈕，可暫時移除目前的計算機推薦列，不影響輸入內容，也不會停用計算機。
+  * 調整推薦列的圓角與上下留白，並為較長的計算結果保留更多顯示空間。
+  * 新增可搜尋的**支援範圍與限制**說明頁，提供 11 個主題及 28 組算式範例，支援全部 13 種內建語言。
+  * 最佳化輸入時的效能，減少不必要的計算、輸入框文字讀取及推薦列重繪。
+* **Gboard:** 新增**顯示所有表情符號**。Gboard 會隱藏系統字型無法顯示的表情符號，開啟後會將它們保留在表情符號面板中。
+  * 這些表情符號在你的裝置上通常顯示為方框，但對方的裝置仍可能正常顯示。
+  * 設定頁會列出這台裝置缺少的表情符號數量、實際圖片，以及它們在面板中的左右相鄰表情符號，方便辨認面板上的方框。功能關閉時也能查看。
+  * 預設關閉，開啟或關閉後需要重新啟動 Gboard。
+  * 開啟設定頁時會從 Google Noto Emoji 下載圖片；下載失敗時只顯示字碼。
+* **Gboard:** **第二排工具列**：新增**點擊後自動收起**。開啟後，點擊第二排的按鈕會自動收起第二排。
+  * 在**編輯第二排按鈕**加入**釘選第二排工具列**，即可直接在鍵盤上切換：實心圖釘表示保持開啟，空心圖釘表示點擊後收起。
+* **Gboard:** **磨砂玻璃**：表情符號、GIF 和貼圖頁面也套用磨砂玻璃效果。
+  * 底部工具列會跟鍵盤背景一樣，套用**背景透明度**。
+  * 底部的分頁按鈕、左上角的搜尋框和返回按鈕，會跟按鍵一樣套用**按鍵透明度**；選中的分頁維持主題的強調色。
+
+### 🐛 修復
+
+* **Gboard:** **未選取時自動全選**：修復在部分應用程式中，首次執行複製或剪下時只會全選文字，需要再次操作才能完成複製或剪下的問題。([#312](https://github.com/jasonwu1994/Gboard-patches/issues/312))
+  * 適用於工具列按鈕、長按快捷鍵及地球鍵拖曳操作。
+  * 切換輸入框、變更選取內容或執行其他編輯操作時，會自動取消尚未執行的複製或剪下操作，避免誤操作。
+* **Gboard:** **簡易計算機**：修復快速點擊較長的算式時，可能無法輸入計算結果的問題。
+* **Gboard:** 修復部分應用程式拒絕刪除文字或切換輸入框時，可能將計算結果直接附加至原文的問題。
+* **Gboard:** 避免簡易計算機讀取密碼欄位，或使用部分應用程式回傳的不完整文字進行計算。
+* **Gboard:** 修復在 **Morphe Manager 2.14.0-dev.1**（內建 **Morphe Patcher 2.10.0-dev.1**）上套用**進階語音輸入**及其他補丁時，可能發生修補失敗（`Helper assembler already supplied exception metadata`）的問題。([#320](https://github.com/jasonwu1994/Gboard-patches/issues/320))
+  * 自動處理新版 Morphe Patcher 提供的例外處理資訊，同時維持與舊版的相容性。
+* **Gboard:** **剪貼簿增強**：修復釘選項目超過 100 筆後，新複製的內容無法顯示於**最近使用**區域，且繼續釘選項目時可能導致 Gboard 閃退的問題。([#317](https://github.com/jasonwu1994/Gboard-patches/issues/317))
+  * **最大數量**現在僅限制未釘選項目，釘選項目不再占用此額度。
+  * 修復剪貼簿自動清理時可能意外刪除釘選項目的問題。
+  * 適用於所有**最大數量**選項，包含 **100（預設）**、**自訂**及**無上限**。
+* **Gboard:** **備份與還原**：修復從 Gboard 個人化資料備份匯入 **Gboard 設定**後，鍵盤上方不再出現剪貼簿建議的問題。
+  * 匯出的 Gboard 設定不再包含上次點選剪貼簿建議的時間，備份不會再擋住之後複製的內容。
+  * 如果剪貼簿建議已經不見，重新匯入一次備份並勾選 **Gboard 設定**，再按結果頁的**重新啟動 Gboard** 即可恢復；仍含這個時間的舊備份也可以使用。
+* **Gboard:** **剪貼簿**：修復釘選剛複製的剪貼簿項目後，項目仍留在「最近」、「已固定」區卻是空的問題。
+* **Gboard:** `AI Writing Tools`：修復選擇 Gboard 伺服器後端時，所有寫作工具都顯示「目前無法使用這個工具」的問題。
+* **Gboard:** `Inline Suggestions`：修復開啟**修正和建議 > 智慧撰寫**後，仍不會出現灰色自動完成文字的問題。
+* **Gboard:** `Signature Bypass`：修復 Android 15 以上的橫向鍵盤，在相機挖孔旁留下一條空白的問題。
+* **Gboard:** **磨砂玻璃**：修復切換到單手模式後，鍵盤失去磨砂玻璃效果的問題。
+  * 鍵盤旁的空白區域會一起著色，但不會畫出鍵盤本體的邊框。
+  * 側邊按鈕會跟按鍵一樣，套用**按鍵透明度**。
+  * 一般寬度的鍵盤會保留主題的圓角。
+
+## [5.3.0](https://github.com/jasonwu1994/Gboard-patches/compare/v5.2.0...v5.3.0) (2026-12-28)
+
+### ✨ New Features
+
+* **Gboard:** expand **Simple Calculator** with more supported expressions, higher precision, and improved suggestions. ([#313](https://github.com/jasonwu1994/Gboard-patches/issues/313))
+  * Support percentages and consecutive discounts, such as `350×15%` and `100-10%-10%`.
+  * Support powers (`^`, `**`), squares (`²`), cubes (`³`), square roots (`√`), pi (`π`), and implicit multiplication such as `2π` and `3(2+5)`.
+  * Support full-width numbers and operators, thousands separators, scientific notation, and additional multiplication symbols (`⋅`, `x`, `X`).
+  * Increase result precision from 3 to 6 decimal places for displayed, copied, and inserted answers. Very small nonzero results now use scientific notation instead of rounding to zero.
+  * Improve expression recognition after regular text and punctuation. Complete dates are ignored unless followed by `=` or `＝`.
+  * Add a **×** button to dismiss the current calculator suggestion without changing the input or disabling the calculator.
+  * Refine the suggestion layout with smaller rounded corners, balanced vertical spacing, and more room for long answers.
+  * Add a searchable **Supported range and limits** page with 11 topics and 28 examples, available in all 13 built-in languages.
+  * Reduce unnecessary calculations, editor reads, and suggestion redraws during typing.
+
+### 🐛 Bug Fixes
+
+* **Gboard:** **Select all when nothing is selected**: fix an issue where copying or cutting in some apps would only select all text on the first attempt, requiring a second attempt to actually copy or cut. ([#312](https://github.com/jasonwu1994/Gboard-patches/issues/312))
+  * Applies to toolbar buttons, long-press shortcuts, and globe-key drag gestures.
+  * Pending copy or cut actions are now canceled if you switch input fields, change the selection, or perform another editing action, preventing unintended changes.
+* **Gboard:** **Simple Calculator**: fix an issue where quickly tapping a long expression could fail to insert the result.
+* **Gboard:** prevent calculator results from being appended when an app rejects text deletion or the input field changes.
+* **Gboard:** prevent calculator suggestions from reading password fields or using incomplete text returned by some apps.
+* **Gboard:** fix patching failures (`Helper assembler already supplied exception metadata`) affecting **Advanced Voice Typing** and other patches on **Morphe Manager 2.14.0-dev.1** (which bundles **Morphe Patcher 2.10.0-dev.1**). ([#320](https://github.com/jasonwu1994/Gboard-patches/issues/320))
+  * Automatically handle exception metadata provided by newer versions of Morphe Patcher while maintaining backward compatibility with earlier versions.
+* **Gboard:** **Clipboard Enhancements**: fix an issue where newly copied items would no longer appear in the **Recent** section and Gboard could crash when pinning additional items after exceeding 100 pinned items. ([#317](https://github.com/jasonwu1994/Gboard-patches/issues/317))
+  * **Max count** now applies exclusively to unpinned items. Pinned items no longer count toward this limit.
+  * Fix an issue where automatic clipboard cleanup could unexpectedly delete pinned items.
+  * Applies to all **Max count** options, including **100 (Default)**, **Custom**, and **Infinite**.
+
+### ✨ 新功能
+
+* **Gboard:** 擴充**簡易計算機**，支援更多算式、提高計算結果精度，並改善推薦列的操作體驗。([#313](https://github.com/jasonwu1994/Gboard-patches/issues/313))
+  * 支援百分比與連續折扣，例如 `350×15%`、`100-10%-10%`。
+  * 支援次方（`^`、`**`）、平方（`²`）、立方（`³`）、平方根（`√`）、圓周率（`π`）及隱式乘法，例如 `2π`、`3(2+5)`。
+  * 支援全形數字與運算符號、千分位、科學記號及更多乘法符號（`⋅`、`x`、`X`）。
+  * 顯示、複製及輸入的計算結果從最多 3 位小數提高至 6 位。極小的非零結果會以科學記號顯示，避免四捨五入後變成零。
+  * 改善一般文字及標點符號後的算式辨識。完整日期不會自動觸發計算，除非在末尾加上 `=` 或 `＝`。
+  * 新增 **×** 關閉按鈕，可暫時移除目前的計算機推薦列，不影響輸入內容，也不會停用計算機。
+  * 調整推薦列的圓角與上下留白，並為較長的計算結果保留更多顯示空間。
+  * 新增可搜尋的**支援範圍與限制**說明頁，提供 11 個主題及 28 組算式範例，支援全部 13 種內建語言。
+  * 最佳化輸入時的效能，減少不必要的計算、輸入框文字讀取及推薦列重繪。
+
+### 🐛 修復
+
+* **Gboard:** **未選取時自動全選**：修復在部分應用程式中，首次執行複製或剪下時只會全選文字，需要再次操作才能完成複製或剪下的問題。([#312](https://github.com/jasonwu1994/Gboard-patches/issues/312))
+  * 適用於工具列按鈕、長按快捷鍵及地球鍵拖曳操作。
+  * 切換輸入框、變更選取內容或執行其他編輯操作時，會自動取消尚未執行的複製或剪下操作，避免誤操作。
+* **Gboard:** **簡易計算機**：修復快速點擊較長的算式時，可能無法輸入計算結果的問題。
+* **Gboard:** 修復部分應用程式拒絕刪除文字或切換輸入框時，可能將計算結果直接附加至原文的問題。
+* **Gboard:** 避免簡易計算機讀取密碼欄位，或使用部分應用程式回傳的不完整文字進行計算。
+* **Gboard:** 修復在 **Morphe Manager 2.14.0-dev.1**（內建 **Morphe Patcher 2.10.0-dev.1**）上套用**進階語音輸入**及其他補丁時，可能發生修補失敗（`Helper assembler already supplied exception metadata`）的問題。([#320](https://github.com/jasonwu1994/Gboard-patches/issues/320))
+  * 自動處理新版 Morphe Patcher 提供的例外處理資訊，同時維持與舊版的相容性。
+* **Gboard:** **剪貼簿增強**：修復釘選項目超過 100 筆後，新複製的內容無法顯示於**最近使用**區域，且繼續釘選項目時可能導致 Gboard 閃退的問題。([#317](https://github.com/jasonwu1994/Gboard-patches/issues/317))
+  * **最大數量**現在僅限制未釘選項目，釘選項目不再占用此額度。
+  * 修復剪貼簿自動清理時可能意外刪除釘選項目的問題。
+  * 適用於所有**最大數量**選項，包含 **100（預設）**、**自訂**及**無上限**。
+
+## [5.3.0-dev.2](https://github.com/jasonwu1994/Gboard-patches/compare/v5.2.0...v5.3.0-dev.2) (2026-12-27)
+
+### ✨ New Features
+
+* **Gboard:** expand **Simple Calculator** with more supported expressions, higher precision, and improved suggestions. ([#313](https://github.com/jasonwu1994/Gboard-patches/issues/313))
+  * Support percentages and consecutive discounts, such as `350×15%` and `100-10%-10%`.
+  * Support powers (`^`, `**`), squares (`²`), cubes (`³`), square roots (`√`), pi (`π`), and implicit multiplication such as `2π` and `3(2+5)`.
+  * Support full-width numbers and operators, thousands separators, scientific notation, and additional multiplication symbols (`⋅`, `x`, `X`).
+  * Increase result precision from 3 to 6 decimal places for displayed, copied, and inserted answers. Very small nonzero results now use scientific notation instead of rounding to zero.
+  * Improve expression recognition after regular text and punctuation. Complete dates are ignored unless followed by `=` or `＝`.
+  * Add a **×** button to dismiss the current calculator suggestion without changing the input or disabling the calculator.
+  * Refine the suggestion layout with smaller rounded corners, balanced vertical spacing, and more room for long answers.
+  * Add a searchable **Supported range and limits** page with 11 topics and 28 examples, available in all 13 built-in languages.
+  * Reduce unnecessary calculations, editor reads, and suggestion redraws during typing.
+
+### 🐛 Bug Fixes
+
+* **Gboard:** **Simple Calculator**: fix an issue where quickly tapping a long expression could fail to insert the result.
+* **Gboard:** prevent calculator results from being appended when an app rejects text deletion or the input field changes.
+* **Gboard:** prevent calculator suggestions from reading password fields or using incomplete text returned by some apps.
+* **Gboard:** fix patching failures (`Helper assembler already supplied exception metadata`) affecting **Advanced Voice Typing** and other patches on **Morphe Manager 2.14.0-dev.1** (which bundles **Morphe Patcher 2.10.0-dev.1**). ([#320](https://github.com/jasonwu1994/Gboard-patches/issues/320))
+  * Automatically handle exception metadata provided by newer versions of Morphe Patcher while maintaining backward compatibility with earlier versions.
+* **Gboard:** **Clipboard Enhancements**: fix an issue where newly copied items would no longer appear in the **Recent** section and Gboard could crash when pinning additional items after exceeding 100 pinned items. ([#317](https://github.com/jasonwu1994/Gboard-patches/issues/317))
+  * **Max count** now applies exclusively to unpinned items. Pinned items no longer count toward this limit.
+  * Fix an issue where automatic clipboard cleanup could unexpectedly delete pinned items.
+  * Applies to all **Max count** options, including **100 (Default)**, **Custom**, and **Infinite**.
+
+### ✨ 新功能
+
+* **Gboard:** 擴充**簡易計算機**，支援更多算式、提高計算結果精度，並改善推薦列的操作體驗。([#313](https://github.com/jasonwu1994/Gboard-patches/issues/313))
+  * 支援百分比與連續折扣，例如 `350×15%`、`100-10%-10%`。
+  * 支援次方（`^`、`**`）、平方（`²`）、立方（`³`）、平方根（`√`）、圓周率（`π`）及隱式乘法，例如 `2π`、`3(2+5)`。
+  * 支援全形數字與運算符號、千分位、科學記號及更多乘法符號（`⋅`、`x`、`X`）。
+  * 顯示、複製及輸入的計算結果從最多 3 位小數提高至 6 位。極小的非零結果會以科學記號顯示，避免四捨五入後變成零。
+  * 改善一般文字及標點符號後的算式辨識。完整日期不會自動觸發計算，除非在末尾加上 `=` 或 `＝`。
+  * 新增 **×** 關閉按鈕，可暫時移除目前的計算機推薦列，不影響輸入內容，也不會停用計算機。
+  * 調整推薦列的圓角與上下留白，並為較長的計算結果保留更多顯示空間。
+  * 新增可搜尋的**支援範圍與限制**說明頁，提供 11 個主題及 28 組算式範例，支援全部 13 種內建語言。
+  * 最佳化輸入時的效能，減少不必要的計算、輸入框文字讀取及推薦列重繪。
+
+### 🐛 修復
+
+* **Gboard:** **簡易計算機**：修復快速點擊較長的算式時，可能無法輸入計算結果的問題。
+* **Gboard:** 修復部分應用程式拒絕刪除文字或切換輸入框時，可能將計算結果直接附加至原文的問題。
+* **Gboard:** 避免簡易計算機讀取密碼欄位，或使用部分應用程式回傳的不完整文字進行計算。
+* **Gboard:** 修復在 **Morphe Manager 2.14.0-dev.1**（內建 **Morphe Patcher 2.10.0-dev.1**）上套用**進階語音輸入**及其他補丁時，可能發生修補失敗（`Helper assembler already supplied exception metadata`）的問題。([#320](https://github.com/jasonwu1994/Gboard-patches/issues/320))
+  * 自動處理新版 Morphe Patcher 提供的例外處理資訊，同時維持與舊版的相容性。
+* **Gboard:** **剪貼簿增強**：修復釘選項目超過 100 筆後，新複製的內容無法顯示於**最近使用**區域，且繼續釘選項目時可能導致 Gboard 閃退的問題。([#317](https://github.com/jasonwu1994/Gboard-patches/issues/317))
+  * **最大數量**現在僅限制未釘選項目，釘選項目不再占用此額度。
+  * 修復剪貼簿自動清理時可能意外刪除釘選項目的問題。
+  * 適用於所有**最大數量**選項，包含 **100（預設）**、**自訂**及**無上限**。
+
+## [5.2.1-dev.1](https://github.com/jasonwu1994/Gboard-patches/compare/v5.2.0...v5.2.1-dev.1) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **Gboard:** **Select all when nothing is selected**: fix an issue where copying or cutting in some apps would only select all text on the first attempt, requiring a second attempt to actually copy or cut. ([#312](https://github.com/jasonwu1994/Gboard-patches/issues/312))
+  * Applies to toolbar buttons, long-press shortcuts, and globe-key drag gestures.
+  * Pending copy or cut actions are now canceled if you switch input fields, change the selection, or perform another editing action, preventing unintended changes.
+
+### 🐛 修復
+
+* **Gboard:** **未選取時自動全選**：修復在部分應用程式中，首次執行複製或剪下時只會全選文字，需要再次操作才能完成複製或剪下的問題。([#312](https://github.com/jasonwu1994/Gboard-patches/issues/312))
+  * 適用於工具列按鈕、長按快捷鍵及地球鍵拖曳操作。
+  * 切換輸入框、變更選取內容或執行其他編輯操作時，會自動取消尚未執行的複製或剪下操作，避免誤操作。
+
+## [5.2.0](https://github.com/jasonwu1994/Gboard-patches/compare/v5.1.1...v5.2.0) (2026-12-26)
+
+### ✨ New Features
+
+* **Gboard:** add **Show All Emoji**. Gboard hides emoji that your system font can't draw; turn this on to keep them in the emoji panel.
+  * These emoji usually appear as empty boxes on your device, but the person you send them to may see them normally.
+  * The settings page shows how many emoji your device is missing, what they look like, and which emoji sit next to them in the panel, so you can tell the boxes apart. This list is available even when the feature is off.
+  * Off by default. Restart Gboard after turning it on or off.
+  * Emoji images are downloaded from Google Noto Emoji when you open the settings page. If a download fails, only the code point is shown.
+
+### ✨ 新功能
+
+* **Gboard:** 新增**顯示所有表情符號**。Gboard 會隱藏系統字型無法顯示的表情符號，開啟後會將它們保留在表情符號面板中。
+  * 這些表情符號在你的裝置上通常顯示為方框，但對方的裝置仍可能正常顯示。
+  * 設定頁會列出這台裝置缺少的表情符號數量、實際圖片，以及它們在面板中的左右相鄰表情符號，方便辨認面板上的方框。功能關閉時也能查看。
+  * 預設關閉，開啟或關閉後需要重新啟動 Gboard。
+  * 開啟設定頁時會從 Google Noto Emoji 下載圖片；下載失敗時只顯示字碼。
+
+## [5.2.0-dev.1](https://github.com/jasonwu1994/Gboard-patches/compare/v5.1.1...v5.2.0-dev.1) (2026-12-23)
+
+### ✨ New Features
+
+* **Gboard:** add **Show All Emoji**. Gboard hides emoji that your system font can't draw; turn this on to keep them in the emoji panel.
+  * These emoji usually appear as empty boxes on your device, but the person you send them to may see them normally.
+  * The settings page shows how many emoji your device is missing, what they look like, and which emoji sit next to them in the panel, so you can tell the boxes apart. This list is available even when the feature is off.
+  * Off by default. Restart Gboard after turning it on or off.
+  * Emoji images are downloaded from Google Noto Emoji when you open the settings page. If a download fails, only the code point is shown.
+
+### ✨ 新功能
+
+* **Gboard:** 新增**顯示所有表情符號**。Gboard 會隱藏系統字型無法顯示的表情符號，開啟後會將它們保留在表情符號面板中。
+  * 這些表情符號在你的裝置上通常顯示為方框，但對方的裝置仍可能正常顯示。
+  * 設定頁會列出這台裝置缺少的表情符號數量、實際圖片，以及它們在面板中的左右相鄰表情符號，方便辨認面板上的方框。功能關閉時也能查看。
+  * 預設關閉，開啟或關閉後需要重新啟動 Gboard。
+  * 開啟設定頁時會從 Google Noto Emoji 下載圖片；下載失敗時只顯示字碼。
+
+## [5.1.1](https://github.com/jasonwu1994/Gboard-patches/compare/v5.1.0...v5.1.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **Gboard:** **Backup & Restore**: fix the clipboard suggestion no longer appearing above the keyboard after importing **Gboard settings** from a Gboard personal data backup.
+  * Exported Gboard settings no longer include the time of the last clipboard suggestion you tapped, so a backup can't hide clips you copy later.
+  * If clipboard suggestions are already missing, import a backup again with **Gboard settings** selected, then tap **Restart Gboard** on the result page. Older backups that still contain this time work too.
+
+### 🐛 修復
+
+* **Gboard:** **備份與還原**：修復從 Gboard 個人化資料備份匯入 **Gboard 設定**後，鍵盤上方不再出現剪貼簿建議的問題。
+  * 匯出的 Gboard 設定不再包含上次點選剪貼簿建議的時間，備份不會再擋住之後複製的內容。
+  * 如果剪貼簿建議已經不見，重新匯入一次備份並勾選 **Gboard 設定**，再按結果頁的**重新啟動 Gboard** 即可恢復；仍含這個時間的舊備份也可以使用。
+
+## [5.1.1-dev.1](https://github.com/jasonwu1994/Gboard-patches/compare/v5.1.0...v5.1.1-dev.1) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Gboard:** **Backup & Restore**: fix the clipboard suggestion no longer appearing above the keyboard after importing **Gboard settings** from a Gboard personal data backup.
+  * Exported Gboard settings no longer include the time of the last clipboard suggestion you tapped, so a backup can't hide clips you copy later.
+  * If clipboard suggestions are already missing, import a backup again with **Gboard settings** selected, then tap **Restart Gboard** on the result page. Older backups that still contain this time work too.
+
+### 🐛 修復
+
+* **Gboard:** **備份與還原**：修復從 Gboard 個人化資料備份匯入 **Gboard 設定**後，鍵盤上方不再出現剪貼簿建議的問題。
+  * 匯出的 Gboard 設定不再包含上次點選剪貼簿建議的時間，備份不會再擋住之後複製的內容。
+  * 如果剪貼簿建議已經不見，重新匯入一次備份並勾選 **Gboard 設定**，再按結果頁的**重新啟動 Gboard** 即可恢復；仍含這個時間的舊備份也可以使用。
+
+## [5.1.0](https://github.com/jasonwu1994/Gboard-patches/compare/v5.0.1...v5.1.0) (2026-12-13)
+
+### ✨ New Features
+
+* **Gboard:** **Second Toolbar Row**: add **Auto-close after tap**. When it is on, tapping a button on the second toolbar row hides the row.
+  * Add **Pin second toolbar** in **Edit toolbar buttons** to switch this right from the keyboard: a filled pin keeps the row open, an outlined pin hides it after a tap.
+* **Gboard:** **Frosted Glass**: the emoji, GIF and sticker pages now get the Frosted Glass effect too.
+  * The bottom toolbar follows **Background transparency**, like the keyboard background.
+  * The tabs on the bottom toolbar and the search box and back button in the top-left corner follow **Key transparency**, like the keys. The selected tab keeps the theme's accent color.
+
+### 🐛 Bug Fixes
+
+* **Gboard:** **Clipboard**: fix a just-copied clip staying in "Recent" after you pin it, while the "Pinned" section stays empty.
+
+### ✨ 新功能
+
+* **Gboard:** **第二排工具列**：新增**點擊後自動收起**。開啟後，點擊第二排的按鈕會自動收起第二排。
+  * 在**編輯第二排按鈕**加入**釘選第二排工具列**，即可直接在鍵盤上切換：實心圖釘表示保持開啟，空心圖釘表示點擊後收起。
+* **Gboard:** **磨砂玻璃**：表情符號、GIF 和貼圖頁面也套用磨砂玻璃效果。
+  * 底部工具列會跟鍵盤背景一樣，套用**背景透明度**。
+  * 底部的分頁按鈕、左上角的搜尋框和返回按鈕，會跟按鍵一樣套用**按鍵透明度**；選中的分頁維持主題的強調色。
+
+### 🐛 修復
+
+* **Gboard:** **剪貼簿**：修復釘選剛複製的剪貼簿項目後，項目仍留在「最近」、「已固定」區卻是空的問題。
+
+## [5.1.0-dev.3](https://github.com/jasonwu1994/Gboard-patches/compare/v5.1.0-dev.1...v5.1.0-dev.3) (2026-12-12)
+
+### ✨ New Features
+
+* **Gboard:** **Frosted Glass**: the emoji, GIF and sticker pages now get the Frosted Glass effect too.
+  * The bottom toolbar follows **Background transparency**, like the keyboard background.
+  * The tabs on the bottom toolbar and the search box and back button in the top-left corner follow **Key transparency**, like the keys. The selected tab keeps the theme's accent color.
+
+### ✨ 新功能
+
+* **Gboard:** **磨砂玻璃**：表情符號、GIF 和貼圖頁面也套用磨砂玻璃效果。
+  * 底部工具列會跟鍵盤背景一樣，套用**背景透明度**。
+  * 底部的分頁按鈕、左上角的搜尋框和返回按鈕，會跟按鍵一樣套用**按鍵透明度**；選中的分頁維持主題的強調色。
+
+## [5.1.0-dev.1](https://github.com/jasonwu1994/Gboard-patches/compare/v5.0.1...v5.1.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **Gboard:** **Second Toolbar Row**: add **Auto-close after tap**. When it is on, tapping a button on the second toolbar row hides the row.
+  * Add **Pin second toolbar** in **Edit toolbar buttons** to switch this right from the keyboard: a filled pin keeps the row open, an outlined pin hides it after a tap.
+
+### 🐛 Bug Fixes
+
+* **Gboard:** **Clipboard**: fix a just-copied clip staying in "Recent" after you pin it, while the "Pinned" section stays empty.
+
+### ✨ 新功能
+
+* **Gboard:** **第二排工具列**：新增**點擊後自動收起**。開啟後，點擊第二排的按鈕會自動收起第二排。
+  * 在**編輯第二排按鈕**加入**釘選第二排工具列**，即可直接在鍵盤上切換：實心圖釘表示保持開啟，空心圖釘表示點擊後收起。
+
+### 🐛 修復
+
+* **Gboard:** **剪貼簿**：修復釘選剛複製的剪貼簿項目後，項目仍留在「最近」、「已固定」區卻是空的問題。
+
+## [5.0.1](https://github.com/jasonwu1994/Gboard-patches/compare/v5.0.0...v5.0.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **Gboard:** `AI Writing Tools`: fix every writing tool showing "Can't use this tool right now" when the Gboard server backend is selected.
+* **Gboard:** `Inline Suggestions`: fix the gray inline completion still not appearing after **Text correction > Smart Compose** is turned on.
+* **Gboard:** `Signature Bypass`: fix the landscape keyboard on Android 15 and later leaving an empty strip beside the camera cutout.
+* **Gboard:** **Frosted Glass**: fix the keyboard losing the Frosted Glass effect after switching to one-handed mode.
+  * The empty area beside the keyboard is now tinted too, without drawing the keyboard body's border.
+  * The side buttons now follow **Key transparency** like the keys.
+  * Full-width keyboards keep the theme's rounded corners.
+
+### 🐛 修復
+
+* **Gboard:** `AI Writing Tools`：修復選擇 Gboard 伺服器後端時，所有寫作工具都顯示「目前無法使用這個工具」的問題。
+* **Gboard:** `Inline Suggestions`：修復開啟**修正和建議 > 智慧撰寫**後，仍不會出現灰色自動完成文字的問題。
+* **Gboard:** `Signature Bypass`：修復 Android 15 以上的橫向鍵盤，在相機挖孔旁留下一條空白的問題。
+* **Gboard:** **磨砂玻璃**：修復切換到單手模式後，鍵盤失去磨砂玻璃效果的問題。
+  * 鍵盤旁的空白區域會一起著色，但不會畫出鍵盤本體的邊框。
+  * 側邊按鈕會跟按鍵一樣，套用**按鍵透明度**。
+  * 一般寬度的鍵盤會保留主題的圓角。
+
+## [5.0.1-dev.1](https://github.com/jasonwu1994/Gboard-patches/compare/v5.0.0...v5.0.1-dev.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **Gboard:** `AI Writing Tools`: fix every writing tool showing "Can't use this tool right now" when the Gboard server backend is selected.
+* **Gboard:** `Inline Suggestions`: fix the gray inline completion still not appearing after **Text correction > Smart Compose** is turned on.
+* **Gboard:** `Signature Bypass`: fix the landscape keyboard on Android 15 and later leaving an empty strip beside the camera cutout.
+* **Gboard:** **Frosted Glass**: fix the keyboard losing the Frosted Glass effect after switching to one-handed mode.
+  * The empty area beside the keyboard is now tinted too, without drawing the keyboard body's border.
+  * The side buttons now follow **Key transparency** like the keys.
+  * Full-width keyboards keep the theme's rounded corners.
+
+### 🐛 修復
+
+* **Gboard:** `AI Writing Tools`：修復選擇 Gboard 伺服器後端時，所有寫作工具都顯示「目前無法使用這個工具」的問題。
+* **Gboard:** `Inline Suggestions`：修復開啟**修正和建議 > 智慧撰寫**後，仍不會出現灰色自動完成文字的問題。
+* **Gboard:** `Signature Bypass`：修復 Android 15 以上的橫向鍵盤，在相機挖孔旁留下一條空白的問題。
+* **Gboard:** **磨砂玻璃**：修復切換到單手模式後，鍵盤失去磨砂玻璃效果的問題。
+  * 鍵盤旁的空白區域會一起著色，但不會畫出鍵盤本體的邊框。
+  * 側邊按鈕會跟按鍵一樣，套用**按鍵透明度**。
+  * 一般寬度的鍵盤會保留主題的圓角。
+
 ## [5.0.0-jp.2](https://github.com/c-ardinal/Gboard-patches-jp/compare/v5.0.0-jp.1...v5.0.0-jp.2) (2026-12-11)
 
 ### ✨ New Features
